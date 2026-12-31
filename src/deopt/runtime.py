@@ -26,10 +26,12 @@ class Policy:
     guards: bool = True
     probe: bool = True
     audit: str | None = None  # None, "uniform", "amount" or "mixed" (half of each)
-    detector: str = "e"  # "e", "window", "segments" or "alike"
+    detector: str = "e"  # "e", "window", "alike", "segments" or "segments_averaged"
     qualified_tolerance: bool = False  # tolerance measured on held-out traces, not fixed
     probation_rate: float | None = None  # audit rate after a document change; None rebuilds
     recent_traces: bool = False  # rebuild from the most recent half of the traces
+    fresh_test: bool = False  # a rebuild must also agree with the very last traces
+    resume_audit: bool = False  # audit everything for a while after each rebuild
 
 
 POLICIES = (
@@ -57,6 +59,8 @@ class Config:
     rebuild_traces: int = 400
     qualify_limit: float = 0.08  # upper confidence bound required to go back to compiled
     probation_audits: int = 200  # expected audits in a probation, whatever its rate
+    fresh_traces: int = 40
+    fresh_limit: int = 2  # disagreements allowed on the last `fresh_traces`
 
 
 @dataclass
@@ -79,16 +83,13 @@ def upper_bound(errors: int, trials: int, level: float = 0.05) -> float:
     return 1.0 if errors >= trials else float(beta.ppf(1 - level, errors + 1, trials - errors))
 
 
-def holdout_disagreements(
-    frame: pd.DataFrame, decisions: np.ndarray, document: int
-) -> tuple[int, int] | None:
-    """Learn on the first 60% of the traces, return disagreements and trials on the rest."""
+def holdout_misses(frame: pd.DataFrame, decisions: np.ndarray, document: int) -> np.ndarray | None:
+    """Learn on the first 60% of the traces, return where the rest disagrees, in time order."""
     cut = int(0.6 * len(frame))
     if len(np.unique(decisions[:cut])) < 2:
         return None
     candidate = Program(frame.iloc[:cut], decisions[:cut], document)
-    errors = int((candidate.run(frame.iloc[cut:]) != decisions[cut:]).sum())
-    return errors, len(frame) - cut
+    return candidate.run(frame.iloc[cut:]) != decisions[cut:]
 
 
 def run(
@@ -138,6 +139,8 @@ def run(
         program, measured, start = _reference_phase(stream, reference, policy, config, start, out)
         if policy.qualified_tolerance:
             tolerance = measured
+        if policy.resume_audit:
+            probability[start : start + config.probation_audits] = 1.0
     return out
 
 
@@ -152,8 +155,10 @@ def _amount_probability(euros: np.ndarray, past: np.ndarray, config: Config) -> 
 
 
 def _new_detector(policy: Policy, config: Config, program: Program, tolerance: float):
-    if policy.detector == "segments":
-        return SegmentedEDetector(program.known["category"], tolerance, config.run_length)
+    if policy.detector in ("segments", "segments_averaged"):
+        segments = program.known["category"]
+        scale = len(segments) if policy.detector == "segments_averaged" else 1
+        return SegmentedEDetector(segments, tolerance, scale * config.run_length)
     if policy.detector == "window":
         return WindowDetector()
     if policy.detector == "alike":
@@ -217,7 +222,7 @@ def _compiled_phase(
             alarm = detector.update(counted, weight[i] * counted)
         elif policy.detector == "alike":
             alarm = disagree and detector.update(predicted[k], reference[i])
-        elif policy.detector == "segments":
+        elif policy.detector in ("segments", "segments_averaged"):
             alarm = audited and detector.update(view["category"].iat[k], disagree)
         else:
             alarm = audited and detector.update(disagree)
@@ -249,12 +254,20 @@ def _reference_phase(
         labels = reference[stop - kept : stop]
         document = int(stream.document[stop - 1])
         attempt += 1
-        held_out = holdout_disagreements(view, labels, document)
+        misses = holdout_misses(view, labels, document)
         # The error level is halved at each new attempt, so retrying cannot buy a pass.
-        if held_out and upper_bound(*held_out, 0.05 / 2**attempt) <= config.qualify_limit:
+        level = 0.05 / 2**attempt
+        accepted = (
+            misses is not None
+            and upper_bound(misses.sum(), len(misses), level) <= config.qualify_limit
+        )
+        if accepted and policy.fresh_test:
+            # The bound assumes one rule throughout; a change during collection breaks it.
+            accepted = misses[-config.fresh_traces :].sum() <= config.fresh_limit
+        if accepted:
             out.decisions[start:stop] = reference[start:stop]
             out.reference_calls[start:stop] = True
-            return Program(view, labels, document), upper_bound(*held_out), stop
+            return Program(view, labels, document), upper_bound(misses.sum(), len(misses)), stop
         collected += config.rebuild_traces // 2
     out.decisions[start:limit] = reference[start:limit]
     out.reference_calls[start:limit] = True

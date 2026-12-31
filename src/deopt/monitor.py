@@ -52,34 +52,44 @@ class WindowDetector:
         self.limit = limit
         self._last: deque[float] = deque(maxlen=size)
 
+    @property
+    def value(self) -> float:
+        """Share of disagreements, zero until the window is full."""
+        full = len(self._last) == self._last.maxlen
+        return sum(self._last) / len(self._last) if full else 0.0
+
     def update(self, observation: float) -> bool:
         self._last.append(observation)
-        full = len(self._last) == self._last.maxlen
-        return full and sum(self._last) / len(self._last) > self.limit
+        return self.value > self.limit
 
 
 class SegmentedEDetector:
-    """Average of one e-detector per segment, which is itself an e-detector.
+    """Sum of one e-detector per segment, which is itself an e-detector.
 
-    Every segment is counted from the start, so segments must be declared up front. `worst`
-    names the segment that carries most of the evidence.
+    A segment only moves with its own audits, so E[M_s] <= N_s, its own number of audits.
+    These add up to t: the sum already satisfies E[M_t] <= t, and averaging would multiply
+    the threshold by the number of segments for nothing. A segment may therefore join at its
+    first audit. `worst` names the one that carries most of the evidence.
     """
 
     def __init__(self, segments: tuple[str, ...], bound: float, run_length: float):
         if not segments:
             raise ValueError("at least one segment is needed")
         self.run_length = run_length
+        self._bound = bound
         self._detectors = {s: EDetector(bound, run_length) for s in segments}
 
     @property
     def value(self) -> float:
-        return sum(d.value for d in self._detectors.values()) / len(self._detectors)
+        return sum(d.value for d in self._detectors.values())
 
     @property
     def worst(self) -> str:
         return max(self._detectors, key=lambda s: self._detectors[s].value)
 
     def update(self, segment: str, observation: float) -> bool:
+        if segment not in self._detectors:
+            self._detectors[segment] = EDetector(self._bound, self.run_length)
         self._detectors[segment].update(observation)
         return self.value >= self.run_length
 
@@ -126,6 +136,10 @@ class BernoulliCusum:
         self._hit = float(np.log(after / before))
         self._miss = float(np.log((1 - after) / (1 - before)))
         self._state = 0.0
+
+    @property
+    def value(self) -> float:
+        return self._state
 
     def update(self, observation: float) -> bool:
         self._state = max(0.0, self._state + (self._hit if observation else self._miss))

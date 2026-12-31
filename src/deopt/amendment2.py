@@ -15,7 +15,7 @@ import pandas as pd
 from scipy.stats import beta
 
 from deopt.experiment import CHANGE, measure, prepare
-from deopt.runtime import Config, Policy, holdout_disagreements, run, upper_bound
+from deopt.runtime import Config, Policy, holdout_misses, run, upper_bound
 from deopt.world import SECOND_CHANGE
 
 OUT = Path("results")
@@ -45,7 +45,8 @@ REBUILDS = (
 
 def play_1d(scenario: str, error: float, seed: int) -> list[dict]:
     s = prepare(scenario, seed, error)
-    measured = upper_bound(*holdout_disagreements(s.history.frame, s.traces, document=0))
+    misses = holdout_misses(s.history.frame, s.traces, document=0)
+    measured = upper_bound(misses.sum(), len(misses))
     rows = []
     for policy, rate in [(COMPILED, 0.0), *product(TOLERANCES, RATES)]:
         tolerance = measured if policy.qualified_tolerance else BASE.tolerated_disagreement
@@ -97,7 +98,9 @@ class Resampler:
         self._weights = np.vstack([np.ones(self._seeds), weights]) / self._seeds
 
     def select(self, column: str, **where) -> np.ndarray:
-        keep = np.logical_and.reduce([self._runs[k] == v for k, v in where.items()])
+        keep = np.ones(len(self._runs), dtype=bool)
+        for key, value in where.items():
+            keep &= (self._runs[key] == value).to_numpy()
         values = self._runs.loc[keep, column].to_numpy(float)
         if len(values) != self._seeds:
             raise ValueError(f"expected one run per seed for {where}, got {len(values)}")

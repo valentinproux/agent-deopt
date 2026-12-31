@@ -77,7 +77,15 @@ def _invoices(rng: np.random.Generator, n: int) -> pd.DataFrame:
     )
 
 
-def make_stream(scenario: str, seed: int, n: int = 12_000, change: int = 4_000) -> Stream:
+def make_stream(
+    scenario: str,
+    seed: int,
+    n: int = 12_000,
+    change: int = 4_000,
+    threshold: float = 5_000.0,
+    late_by: int = LATE_BY,
+) -> Stream:
+    """`threshold` is the new approval limit, `late_by` how far the rule trails its document."""
     if scenario not in SCENARIOS + LATER_SCENARIOS:
         raise ValueError(f"unknown scenario: {scenario}")
     rng = np.random.default_rng([seed, 1])
@@ -96,13 +104,13 @@ def make_stream(scenario: str, seed: int, n: int = 12_000, change: int = 4_000) 
         frame.loc[moved, "category"] = "marketplace"
         after_rule = replace(before_rule, blocked=("marketplace",))
     elif scenario in ("announced", "oral", *LATER_SCENARIOS):
-        after_rule = replace(before_rule, manager_above=5_000.0)
+        after_rule = replace(before_rule, manager_above=threshold)
     elif scenario == "exemption":
         after_rule = replace(before_rule, always_manager=("transport",))
     elif scenario == "renamed":
         renamed_from = change
     if scenario == "announced_late":
-        applies = np.arange(n) >= change + LATE_BY
+        applies = np.arange(n) >= change + late_by
     elif scenario == "gradual":
         applies = rng.random(n) < (np.arange(n) - change) / RAMP
     if scenario in ("announced", "announced_late", "reworded"):

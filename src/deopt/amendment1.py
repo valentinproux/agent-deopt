@@ -12,10 +12,13 @@ import pandas as pd
 
 from deopt.experiment import one_seed, summarise
 from deopt.monitor import BernoulliCusum, EDetector, WindowDetector
-from deopt.runtime import POLICIES, SEGMENTS, Config
+from deopt.runtime import POLICIES, Config, Policy
 from deopt.world import SCENARIOS
 
 NULL, RUN_LENGTH = 0.02, 1_000
+# Published with the average of the segments, a threshold too strict by their number. Kept to
+# reproduce the figures; amendment 4 has the corrected comparison.
+SEGMENTS_AVERAGED = Policy("segments", audit="uniform", detector="segments_averaged")
 RATES = (0.05, 0.08, 0.15, 0.30)
 OUT = Path("results")
 
@@ -69,7 +72,7 @@ def study_1b() -> pd.DataFrame:
 
 def study_1c() -> pd.DataFrame:
     keep = ("compiled", "probes", "window", "audit")
-    policies = tuple(p for p in POLICIES if p.name in keep) + (SEGMENTS,)
+    policies = tuple(p for p in POLICIES if p.name in keep) + (SEGMENTS_AVERAGED,)
     config = Config(tolerated_disagreement=NULL, run_length=RUN_LENGTH)
     jobs = list(product(SCENARIOS, range(1_000, 1_040)))
     play = partial(one_seed, policies=policies, config=config)
