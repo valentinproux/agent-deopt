@@ -77,7 +77,7 @@ def run(model: ChatModel, use_test_set: bool = False, limit: int | None = None) 
             model.name,
             right=result.overall.right,
             total=result.overall.total,
-            passes=passes(result, others),
+            passes=passes(result, sample),
         )
         versions = ledger.versions_tried(model.name)
         if versions > 1:

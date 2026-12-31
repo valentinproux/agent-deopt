@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import cache
 
 from scipy.stats import beta
 
@@ -88,12 +89,12 @@ def score(company: Company, actions: Actions) -> Score:
     )
 
 
-def baselines(sample: Sample) -> dict[str, Score]:
-    """What one gets on the same invoices without understanding the text.
+def baselines(sample: Sample, cases: Sequence[str] | None = None) -> dict[str, Score]:
+    """What one gets without understanding the text, on the invoices of the sample by default.
 
     The tables learn from invoices written with the phrasings of the cases, which favours them.
     """
-    company, cases = sample.company, sample.cases
+    company, cases = sample.company, sample.cases if cases is None else cases
     texts = [text_of(company, case) for case in cases]
 
     def perfect_rule(natures: Sequence[str]) -> list[Action]:
@@ -122,6 +123,10 @@ def baselines(sample: Sample) -> dict[str, Score]:
     }
 
 
-def floor(others: Mapping[str, Score]) -> float:
-    """The best method that does not understand the text, on the same invoices."""
-    return max(other.overall.rate for other in others.values())
+@cache
+def floor(sample: Sample) -> float:
+    """The best method that does not understand the text, on many other invoices.
+
+    On the 100 invoices of the test, the best of five noisy scores would move the bar by luck.
+    """
+    return max(other.overall.rate for other in baselines(sample, sample.floor).values())

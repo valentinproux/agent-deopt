@@ -9,7 +9,7 @@ from deopt.llm import LLMError, Message, Reply, ScriptedModel
 from deopt.llm.fake import asks, says
 from deopt.study2 import gate, ledger
 from deopt.study2.report import needed
-from deopt.study2.scoring import baselines, floor
+from deopt.study2.scoring import floor
 
 PAY = asks("submit_decision", {"action": "pay", "reason": "tout va bien"})
 
@@ -37,7 +37,7 @@ def test_a_perfect_agent_passes(test_sample):
     model = ScriptedModel(perfect(test_sample, test_sample.cases))
     folder = gate.run(model, use_test_set=True)
     report = (folder / "rapport.md").read_text("utf-8")
-    minimum = needed(100, floor(baselines(test_sample)))
+    minimum = needed(100, floor(test_sample))
     assert f"**PASSE** (il fallait {minimum} bonnes décisions sur 100)" in report
     assert "| Tours de modèle | 3,0 | 3 | 300 |" in report
     assert "Attention" not in report

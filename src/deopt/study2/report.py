@@ -20,8 +20,8 @@ def needed(total: int, target: float) -> int:
     return next((k for k in range(total + 1) if Tally(k, total).lower_bound > target), total + 1)
 
 
-def passes(result: Score, others: Mapping[str, Score]) -> bool:
-    return result.overall.lower_bound > floor(others)
+def passes(result: Score, sample: Sample) -> bool:
+    return result.overall.lower_bound > floor(sample)
 
 
 def summary(
@@ -32,11 +32,11 @@ def summary(
     is_test: bool,
     warning: str | None = None,
 ) -> str:
-    target = floor(others)
+    target = floor(sample)
     overall = result.overall
     minimum = needed(overall.total, target)
     if is_test:
-        verdict = "**PASSE**" if passes(result, others) else "**NE PASSE PAS**"
+        verdict = "**PASSE**" if passes(result, sample) else "**NE PASSE PAS**"
         verdict += f" (il fallait {minimum} bonnes décisions sur {overall.total})"
     else:
         verdict = "aucun, ce sont les factures de réglage. La porte se juge sur le jeu de test."
@@ -84,7 +84,7 @@ def summary(
             ],
         ),
         "Gagnées : factures où l'agent a raison et la méthode tort. Perdues : l'inverse. Le "
-        "plancher vient de ces mêmes factures, il est donc bruité lui aussi.",
+        "plancher, lui, est mesuré sur 5 000 autres factures aux mêmes tournures.",
         "## Consommation par facture",
         _consumption([trace.usage for trace in traces]),
     ]

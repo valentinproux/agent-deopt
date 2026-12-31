@@ -108,9 +108,9 @@ Tout est dans `runs/etude2/<jeu>/<modèle>-<version du code>/` :
 Dans l'ordre :
 
 1. **Le verdict** (jeu de test seulement). « Passe » veut dire que la borne basse de la justesse dépasse la meilleure
-   méthode qui ne comprend pas le texte, mesurée sur les mêmes 100 factures. La borne basse est la justesse
+   méthode qui ne comprend pas le texte, mesurée sur 5 000 autres factures. La borne basse est la justesse
    qu'on peut garantir avec 95 % de confiance : 90 sur 100 ne garantit qu'environ 84 %.
-2. **Gagnées et perdues.** Avec 100 factures, le plancher est lui-même bruité. Ces colonnes comptent les factures où
+2. **Gagnées et perdues.** Sur les 100 mêmes factures, ces colonnes comptent les factures où
    un seul des deux a raison. Si l'agent en gagne à peine plus qu'il n'en perd, il n'apporte pas grand-chose.
 3. **Payées alors qu'il fallait bloquer.** L'erreur grave, en nombre et en euros. Un agent peut passer la porte et en
    faire encore : à regarder même si le verdict est bon. Elle n'entre pas dans le verdict.

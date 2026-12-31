@@ -12,7 +12,7 @@ def test_the_three_parts_never_overlap(tuning, test_sample):
         for sample in (tuning, test_sample)
     ]
     assert not set.intersection(*phrasings)
-    parts = [set(tuning.cases), set(test_sample.cases), set(tuning.learning)]
+    parts = [set(tuning.cases), set(test_sample.cases), set(tuning.learning), set(tuning.floor)]
     assert len(set.union(*parts)) == sum(map(len, parts))
 
 
@@ -38,9 +38,10 @@ def test_errors_are_sorted_by_seriousness(test_sample):
     assert sum(tally.total for tally in result.by_nature.values()) == len(cases)
 
 
-def test_the_floor_is_the_best_method_on_the_same_invoices(tuning, test_sample):
+def test_the_floor_is_measured_on_many_other_invoices(tuning, test_sample):
     # The naive Bayes learned the tuning phrasings: comparing with it there would mean nothing.
     assert len(baselines(test_sample)) == len(baselines(tuning)) + 1
     others = baselines(test_sample)
-    assert floor(others) == max(other.overall.rate for other in others.values()) < 1
+    assert len(test_sample.floor) == 5_000
+    assert 0.7 < floor(test_sample) < 0.9
     assert all(len(other.right_cases) == other.overall.right for other in others.values())

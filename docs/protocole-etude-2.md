@@ -23,7 +23,8 @@ consignes orales ; si c'est le cas, le produit doit prévoir une file de vérifi
 100 factures, tournures de test, règle d'origine. Modèles : un Ministral en local, puis Mistral Large 4.
 **Porte** : la borne basse à 95 % (Clopper-Pearson, unilatérale) de la justesse dépasse la meilleure méthode sans
 compréhension du texte. Avec le plancher de 78 % mesuré sur la version 2
-de l'environnement, il faut au moins 86 bonnes décisions sur 100. Le plancher est remesuré sur ces mêmes factures.
+de l'environnement, il faut au moins 86 bonnes décisions sur 100. Le plancher est mesuré sur 5 000 autres factures aux
+mêmes tournures : sur 100 factures, la meilleure de cinq méthodes bruitées déplacerait la barre au hasard.
 Aucune consigne n'est retouchée sur ces 100 factures : les réglages se font sur 30 autres.
 Si aucun modèle ne passe, l'étude s'arrête là et ce résultat est publié.
 
