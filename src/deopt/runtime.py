@@ -8,7 +8,13 @@ import numpy as np
 import pandas as pd
 from scipy.stats import beta
 
-from deopt.monitor import EDetector, SegmentedEDetector, WindowDetector
+from deopt.monitor import (
+    AlikeRule,
+    CountAndEurosDetector,
+    EDetector,
+    SegmentedEDetector,
+    WindowDetector,
+)
 from deopt.program import Program
 from deopt.world import Stream
 
@@ -19,8 +25,8 @@ class Policy:
     always_reference: bool = False
     guards: bool = True
     probe: bool = True
-    audit: str | None = None  # None, "uniform" or "amount"
-    detector: str = "e"  # "e", "window" or "segments"
+    audit: str | None = None  # None, "uniform", "amount" or "mixed" (half of each)
+    detector: str = "e"  # "e", "window", "segments" or "alike"
     qualified_tolerance: bool = False  # tolerance measured on held-out traces, not fixed
     probation_rate: float | None = None  # audit rate after a document change; None rebuilds
     recent_traces: bool = False  # rebuild from the most recent half of the traces
@@ -107,8 +113,10 @@ def run(
     draw = np.random.default_rng([seed, 3]).random(n)
     weight = stream.euros / past_euros.mean()
     probability = np.full(n, config.audit_rate)
-    if policy.audit == "amount":
+    if policy.audit in ("amount", "mixed"):
         probability = _amount_probability(stream.euros, past_euros, config)
+    if policy.audit == "mixed":
+        probability = (probability + config.audit_rate) / 2
 
     start = 0
     while start < n:
@@ -148,10 +156,13 @@ def _new_detector(policy: Policy, config: Config, program: Program, tolerance: f
         return SegmentedEDetector(program.known["category"], tolerance, config.run_length)
     if policy.detector == "window":
         return WindowDetector()
-    if policy.audit == "amount":
+    if policy.detector == "alike":
+        return AlikeRule()
+    if policy.audit in ("amount", "mixed"):
         # One observation per invoice, zero when not audited: same false-alarm budget.
         bound = config.audit_rate * tolerance
-        return EDetector(bound, config.run_length / config.audit_rate)
+        kind = EDetector if policy.audit == "amount" else CountAndEurosDetector
+        return kind(bound, config.run_length / config.audit_rate)
     return EDetector(tolerance, config.run_length)
 
 
@@ -201,6 +212,11 @@ def _compiled_phase(
         disagree = float(audited and predicted[k] != reference[i])
         if policy.audit == "amount":
             alarm = detector.update(config.audit_rate * weight[i] / rate * disagree)
+        elif policy.audit == "mixed":
+            counted = config.audit_rate / rate * disagree
+            alarm = detector.update(counted, weight[i] * counted)
+        elif policy.detector == "alike":
+            alarm = disagree and detector.update(predicted[k], reference[i])
         elif policy.detector == "segments":
             alarm = audited and detector.update(view["category"].iat[k], disagree)
         else:

@@ -29,11 +29,11 @@ class Setup:
     program: Program
 
 
-def prepare(scenario: str, seed: int, error: float = 0.01) -> Setup:
+def prepare(scenario: str, seed: int, error: float = 0.01, change: int = CHANGE) -> Setup:
     """`error` is the slip rate of the reference, in its past traces and on the stream."""
     history = make_stream("stable", 100_000 + seed, n=2_000)
     traces = reference_decisions(history.truth, 100_000 + seed, error)
-    stream = make_stream(scenario, seed, change=CHANGE)
+    stream = make_stream(scenario, seed, change=change)
     reference = reference_decisions(stream.truth, seed, error)
     return Setup(stream, reference, history, traces, Program(history.frame, traces, document=0))
 

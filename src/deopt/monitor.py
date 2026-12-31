@@ -9,7 +9,7 @@ makes the expected time to a false alarm at least `run_length` observations.
 
 from __future__ import annotations
 
-from collections import deque
+from collections import Counter, deque
 
 import numpy as np
 
@@ -82,6 +82,40 @@ class SegmentedEDetector:
     def update(self, segment: str, observation: float) -> bool:
         self._detectors[segment].update(observation)
         return self.value >= self.run_length
+
+
+class CountAndEurosDetector:
+    """Average of an e-detector counting disagreements and one weighing them in euros.
+
+    Both take one step per invoice, audited or not. Sharing that clock is what makes the
+    average an e-detector: E[M_t] <= t for each, with the same t.
+    """
+
+    def __init__(self, bound: float, run_length: float):
+        self.run_length = run_length
+        self._count = EDetector(bound, run_length)
+        self._euros = EDetector(bound, run_length)
+
+    @property
+    def value(self) -> float:
+        return (self._count.value + self._euros.value) / 2
+
+    def update(self, counted: float, weighed: float) -> bool:
+        self._count.update(counted)
+        self._euros.update(weighed)
+        return self.value >= self.run_length
+
+
+class AlikeRule:
+    """The rule of thumb: alarm at the fifth disagreement of the same kind, ever."""
+
+    def __init__(self, limit: int = 5):
+        self.limit = limit
+        self._seen: Counter[tuple[int, int]] = Counter()
+
+    def update(self, program: int, reference: int) -> bool:
+        self._seen[program, reference] += 1
+        return self._seen[program, reference] >= self.limit
 
 
 class BernoulliCusum:
