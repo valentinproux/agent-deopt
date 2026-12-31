@@ -231,3 +231,21 @@ def test_text_that_says_nothing_started_has_no_receipt():
     for case, file in company.files.items():
         if WORDINGS[company.truth[case].nature][company.wordings[case]].not_started:
             assert not file.receipts
+
+
+def test_no_easy_clue_outside_the_text():
+    for split in ("train", "test"):
+        company = load(7, 4_000, wordings=split)
+        cases = [(company.truth[case].nature, file) for case, file in company.files.items()]
+        advances = [file for nature, file in cases if nature == "acompte"]
+        assert sum(bool(file.receipts) for file in advances) > 0.1 * len(advances)
+        travel = [file.invoice.total for nature, file in cases if nature == "deplacement"]
+        assert sum(total > 1_000_00 for total in travel) > 0.1 * len(travel)
+        for nature in NATURES:
+            files = [file for n, file in cases if n == nature]
+            assert any(not f.order and f.invoice.total < 500_00 for f in files)
+            assert any(not f.order and f.invoice.total > 1_000_00 for f in files)
+            assert any(
+                f.order and f.invoice.lines[0].unit_price < 0.9 * f.order.lines[0].unit_price
+                for f in files
+            )

@@ -28,7 +28,7 @@ class Wording:
     items: tuple[Item, ...]
     message: str
     description: str | None = None
-    not_started: bool = False  # the message says that nothing was delivered or done yet
+    not_started: bool = False  # nothing at all was delivered or done, so no receipt can exist
 
 
 @dataclass(frozen=True)
@@ -99,6 +99,12 @@ NEUTRAL = (
     "{X}, demande de {person}",
     "{X}, votre commande",
     "Réf. {ref} - {x}",
+)
+# Labels that hint at one nature but are used by all: the message decides.
+MISLEADING = (
+    "Remise en service : {x}",
+    "Renouvellement : {x}",
+    "{X}, lot complémentaire",
 )
 PEOPLE = ("Mme Le Goff", "M. Perrin", "Mme Diallo", "M. Rossi", "Mme Nguyen", "M. Fabre")
 
@@ -257,12 +263,13 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
             "Intervention d'urgence après l'orage. Nous ne repasserons que si vous nous rappelez.",
         ),
         Wording(SERVICES, "Un renfort le temps de l'absence de {person}, désormais de retour."),
-        Wording(FIELD, "Grand coup de propre avant votre inauguration, mené à trois personnes."),
+        Wording(SERVICES, "Dernière de trois mensualités : la mission est rendue, nous partons."),
         Wording(
             DESK, "Deux ateliers et une restitution devant votre direction. Le sujet est clos."
         ),
         Wording(
-            SERVICES, "Heures relevées sur la feuille signée par {person}. Le dossier est refermé."
+            SERVICES,
+            "Travail payé en quatre fois, voici la dernière part : tout a été remis à {person}.",
         ),
         Wording(FIELD, "Chantier rendu propre et accepté sans réserve."),
         Wording(SERVICES, "C'était un essai ; à vous de voir si vous voulez refaire appel à nous."),
@@ -333,7 +340,7 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         ),
         Wording(
             DESK,
-            "{person} vous suit pour toute la durée de l'engagement. Mois de {month}.",
+            "{person} reste à votre disposition, mois après mois. Voici {month}.",
         ),
         Wording(SERVICES, "Vous avez renouvelé pour un an : voici la première mensualité."),
         Wording(
@@ -352,7 +359,7 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         Wording(GOODS, "Vous n'avez rien acheté : l'usage est facturé au trimestre."),
         Wording(
             SERVICES,
-            "L'engagement court encore deux ans, avec une facture comme celle-ci par trimestre.",
+            "Contrat reconduit chaque année, avec une facture comme celle-ci par trimestre.",
         ),
         Wording(
             GOODS,
@@ -370,7 +377,6 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         Wording(
             ANY,
             "Cette somme bloque votre créneau de {next_month}. La facture principale suivra.",
-            not_started=True,
         ),
         Wording(
             SERVICES,
@@ -378,28 +384,23 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
             not_started=True,
         ),
         Wording(ANY, "Quote-part au lancement, le complément après votre validation finale."),
-        Wording(GOODS, "Le fabricant attend cette avance pour produire.", not_started=True),
+        Wording(GOODS, "Le fabricant attend cette avance pour produire."),
         Wording(
             ANY, "Début prévu en {next_month}.", description="À valoir sur : {x}", not_started=True
         ),
-        Wording(
-            GOODS, "L'usine ne démarre qu'une fois cette première partie payée.", not_started=True
-        ),
+        Wording(GOODS, "L'usine ne démarre qu'une fois cette première partie payée."),
         Wording(
             DESK,
             "Notre consultante vous sera réservée une fois cette fraction reçue.",
-            not_started=True,
         ),
         Wording(ANY, "Facture de démarrage. La facture finale en tiendra compte."),
         Wording(
             SERVICES,
             "Vous réglez une fraction aujourd'hui, nous intervenons en {next_month}.",
-            not_started=True,
         ),
         Wording(
             GOODS,
             "Votre participation sert à acheter les composants, le reste se règle à la remise.",
-            not_started=True,
         ),
         Wording(
             ANY,
@@ -409,7 +410,6 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         Wording(
             GOODS,
             "Fret et douane restent à venir. Ce premier appel couvre la mise en fabrication.",
-            not_started=True,
         ),
         Wording(
             ANY,
@@ -429,7 +429,6 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         Wording(
             GOODS,
             "Livraison six semaines après ce paiement ; l'autre facture viendra avec le camion.",
-            not_started=True,
         ),
         Wording(
             ANY, "Le prix du devis est garanti à compter de ce versement initial.", not_started=True
@@ -444,12 +443,10 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         Wording(
             FIELD,
             "De quoi commander les fournitures. Nos équipes arrivent en {next_month}.",
-            not_started=True,
         ),
         Wording(
             GOODS,
             "Mise de départ pour réserver la chaîne de montage ; il restera la différence.",
-            not_started=True,
         ),
         Wording(
             ANY,
@@ -459,7 +456,6 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         Wording(
             GOODS,
             "Stock réservé à votre nom. Vous verserez la différence à l'enlèvement.",
-            not_started=True,
         ),
         Wording(
             SERVICES,
@@ -483,7 +479,7 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         ),
         Wording(
             SERVICES,
-            "Première moitié du parcours de paiement : nous n'avons pas encore bougé de chez nous.",
+            "Premier de nos deux appels de fonds : nous n'avons pas encore bougé de chez nous.",
             not_started=True,
         ),
     ),
@@ -537,7 +533,7 @@ WORDINGS: dict[str, tuple[Wording, ...]] = {
         Wording(ONSITE, "Rien pour la main-d'œuvre, rien pour les pièces, juste la route."),
         Wording(
             ONSITE,
-            "Notre équipe a dormi sur place pour commencer à l'aube ; note de l'auberge jointe.",
+            "Notre équipe a dormi sur place : cette facture couvre l'auberge et rien d'autre.",
         ),
         Wording(ANY, "Taxi de nuit de notre collègue, faute de transports après l'intervention."),
         Wording(
@@ -607,7 +603,9 @@ def write(rng: np.random.Generator, nature: str, month: int, reference: str, spl
         "month": MONTHS[month],
         "next_month": MONTHS[(month + 1) % 12],
     }
-    description = wording.description or str(rng.choice(NEUTRAL))
+    description = wording.description or str(
+        rng.choice(NEUTRAL + MISLEADING if item in GOODS else NEUTRAL)
+    )
     return Text(
         item=item,
         description=_elide(description.format(**slots)),

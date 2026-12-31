@@ -25,6 +25,7 @@ SHORT_RECEIPT_SHARE = 0.15
 PARTIAL_SHARE = 0.25
 ODD_PRICE_SHARE = 0.28
 NEAR_LIMIT_SHARE = 0.12
+SMALL_AMOUNT_SHARE = 0.20
 
 LIMITS = (500_00, 5_000_00, 10_000_00)
 TOLERANCES = (0, 2, 5)
@@ -104,6 +105,8 @@ def _order_and_invoice(
     tell a delivery from a subscription, an advance or travel costs. Only the text does.
     """
     if nature == "deplacement":
+        euros = np.clip(rng.lognormal(np.log(420), 0.95), 60, 9_000)
+    elif rng.random() < SMALL_AMOUNT_SHARE:  # as small as travel costs
         euros = np.clip(rng.lognormal(np.log(420), 0.7), 60, 3_000)
     else:
         euros = np.clip(rng.lognormal(np.log(2_200), 1.15), 100, 45_000)
@@ -154,7 +157,12 @@ def _advance_in_money(
 
 def _odd_price(rng: np.random.Generator, price: int) -> int:
     """A unit price that differs from the order: often right around a tolerance."""
-    if rng.random() < 0.5:
+    kind = rng.random()
+    if kind < 0.20:  # a discount, as deep as the reduced price of an advance
+        return round(price * rng.uniform(0.25, 0.90))
+    if kind < 0.28:
+        return round(price * rng.uniform(1.10, 1.50))
+    if kind < 0.60:
         return round(price * (1 + rng.uniform(0.003, 0.09)))
     edge = price * (100 + int(rng.choice(TOLERANCES))) // 100
     return edge + int(rng.choice((0, 1, 1, -1))) * int(rng.integers(1, 2 + price // 500))
@@ -197,7 +205,7 @@ def _near_limit(rng: np.random.Generator, nature: str, item: texts.Item) -> Line
 
 def _price_range(nature: str, item: texts.Item) -> tuple[float, float]:
     if nature == "deplacement":
-        return 35, 260
+        return 35, 450
     if nature == "abonnement" and item in texts.GOODS:  # renting costs less than buying
         return item.low * 0.25, item.high * 0.5
     return item.low, item.high

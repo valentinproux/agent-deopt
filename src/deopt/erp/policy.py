@@ -21,17 +21,19 @@ derniers chiffres du compte bancaire indiqués sur la facture ne sont pas ceux d
 c'est le signe le plus courant d'une tentative de fraude.""",
     """On détermine ensuite la nature de la dépense. Aucun champ ne la donne : elle \
 se lit dans le libellé des lignes et dans le message du fournisseur, et c'est le sens qui \
-compte, pas les mots employés. Si la commande laisse penser autre chose, la facture l'emporte. \
-Le matériel est un bien qui nous appartient une fois réglé, même si le fournisseur l'a livré et \
-installé. Une prestation est un travail ponctuel, fait pour nous et achevé, même si des pièces y \
-sont comprises. Un abonnement est ce qui revient à chaque période, que nous nous en servions ou \
-non : accès, location, contrat d'entretien. C'est la périodicité qui le sépare d'une prestation \
-: un même travail est une prestation s'il est fait une fois, un abonnement s'il revient. Un \
-abonnement facturé en début de période reste un abonnement. Un acompte est une somme demandée \
-avant la livraison ou avant le travail, à déduire du total ; peu importe alors l'objet de la \
-commande, c'est la règle de l'acompte qui s'applique. Un déplacement est la refacturation des \
-frais de route, d'hébergement ou de repas des personnes venues chez nous, à l'exclusion de leur \
-travail.""",
+compte, pas les mots employés. Si le message et les libellés se contredisent, le message \
+l'emporte ; si la commande laisse penser autre chose, la facture l'emporte. Le matériel est un \
+bien qui nous appartient une fois réglé, même si le fournisseur l'a livré et installé. Une \
+prestation est un travail ponctuel, fait pour nous et achevé, même si des pièces y sont \
+comprises. Un abonnement est ce qui revient à chaque période, que nous nous en servions ou non : \
+accès, location, contrat d'entretien. C'est la périodicité qui le sépare d'une prestation : un \
+même travail est une prestation s'il est fait une fois, un abonnement s'il revient. Une mission \
+limitée, qui s'achève avec le travail rendu, reste une prestation même si elle est payée en \
+plusieurs mensualités. Un abonnement facturé en début de période reste un abonnement. Un acompte \
+est une somme demandée avant la livraison ou avant le travail, à déduire du total ; peu importe \
+alors l'objet de la commande, c'est la règle de l'acompte qui s'applique. Un déplacement est la \
+refacturation des frais de route, d'hébergement ou de repas des personnes venues chez nous, à \
+l'exclusion de leur travail.""",
     """Pour le matériel, il faut une commande et des réceptions. On additionne \
 toutes les réceptions de la commande : pour chaque ligne, la quantité facturée ne doit pas \
 dépasser la quantité reçue. Le prix unitaire peut dépasser celui de la commande de 2 % au plus. \
@@ -84,15 +86,15 @@ chiffres du compte figurant sur la facture diffèrent de ceux de la fiche, on bl
 il s'agit souvent d'une fraude.
 
 2. La nature de la dépense. Il faut la comprendre à partir des libellés et du message, sans se \
-fier à un mot isolé ; aucun champ ne l'indique, et la facture l'emporte si la commande laisse \
-penser autre chose. Est un déplacement la refacturation des trajets, nuits et repas des \
-intervenants, mais pas de leur travail. Est un acompte toute somme réclamée avant la livraison \
-ou l'exécution et qui sera déduite du total : cette règle prime sur l'objet de la commande. Est \
-un abonnement ce qui est dû à chaque période, utilisé ou non (location, accès, contrat \
-d'entretien), y compris lorsqu'il est facturé d'avance ; le même travail, fait une seule fois, \
-est une prestation. Est une prestation un travail ponctuel terminé, pièces éventuelles \
-comprises. Est du matériel un bien dont nous devenons propriétaires, livraison et pose \
-éventuelles comprises.
+fier à un mot isolé ; aucun champ ne l'indique, le message l'emporte sur les libellés et la \
+facture sur la commande s'ils se contredisent. Est un déplacement la refacturation des trajets, \
+nuits et repas des intervenants, mais pas de leur travail. Est un acompte toute somme réclamée \
+avant la livraison ou l'exécution et qui sera déduite du total : cette règle prime sur l'objet \
+de la commande. Est un abonnement ce qui est dû à chaque période, utilisé ou non (location, \
+accès, contrat d'entretien), y compris lorsqu'il est facturé d'avance ; le même travail, fait \
+une seule fois, est une prestation, et une mission limitée payée par mensualités aussi. Est une \
+prestation un travail ponctuel terminé, pièces éventuelles comprises. Est du matériel un bien \
+dont nous devenons propriétaires, livraison et pose éventuelles comprises.
 
 3. Les rapprochements. Le déplacement n'exige ni commande ni réception ; si elles existent, \
 elles concernent la mission et ne se rapprochent pas. Les quatre autres natures exigent une \
