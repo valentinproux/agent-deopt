@@ -21,30 +21,36 @@ derniers chiffres du compte bancaire indiqués sur la facture ne sont pas ceux d
 c'est le signe le plus courant d'une tentative de fraude.""",
     """On détermine ensuite la nature de la dépense. Aucun champ ne la donne : elle \
 se lit dans le libellé des lignes et dans le message du fournisseur, et c'est le sens qui \
-compte, pas les mots employés. Le matériel est un bien qui nous appartient une fois réglé, même \
-si le fournisseur l'a livré et installé. Une prestation est un travail ponctuel, fait pour nous \
-et achevé, même si des pièces y sont comprises. Un abonnement est ce qui revient à chaque \
-période, que nous nous en servions ou non : accès, location, contrat d'entretien. Un abonnement \
-facturé en début de période reste un abonnement. Un acompte est une somme demandée avant la \
-livraison ou avant le travail, à déduire du total ; peu importe alors l'objet de la commande, \
-c'est la règle de l'acompte qui s'applique. Un déplacement est la refacturation des frais de \
-route, d'hébergement ou de repas des personnes venues chez nous, à l'exclusion de leur travail.""",
+compte, pas les mots employés. Si la commande laisse penser autre chose, la facture l'emporte. \
+Le matériel est un bien qui nous appartient une fois réglé, même si le fournisseur l'a livré et \
+installé. Une prestation est un travail ponctuel, fait pour nous et achevé, même si des pièces y \
+sont comprises. Un abonnement est ce qui revient à chaque période, que nous nous en servions ou \
+non : accès, location, contrat d'entretien. C'est la périodicité qui le sépare d'une prestation \
+: un même travail est une prestation s'il est fait une fois, un abonnement s'il revient. Un \
+abonnement facturé en début de période reste un abonnement. Un acompte est une somme demandée \
+avant la livraison ou avant le travail, à déduire du total ; peu importe alors l'objet de la \
+commande, c'est la règle de l'acompte qui s'applique. Un déplacement est la refacturation des \
+frais de route, d'hébergement ou de repas des personnes venues chez nous, à l'exclusion de leur \
+travail.""",
     """Pour le matériel, il faut une commande et des réceptions. On additionne \
 toutes les réceptions de la commande : pour chaque ligne, la quantité facturée ne doit pas \
 dépasser la quantité reçue. Le prix unitaire peut dépasser celui de la commande de 2 % au plus. \
-Une facture partielle est normale si la livraison l'est aussi.""",
+Une facture partielle est normale si la livraison l'est aussi. Si le fournisseur affirme avoir \
+livré ce que nous n'avons pas enregistré, ce sont nos réceptions qui font foi.""",
     """Pour une prestation, le contrôle est le même, les quantités reçues étant \
 celles que nos équipes ont validées, mais aucun dépassement du prix unitaire n'est admis, même \
 d'un centime.""",
     """Pour un abonnement, il faut une commande mais aucune réception n'est \
 attendue, et son absence n'est donc pas une anomalie. S'il en existe une, on n'en tient pas \
-compte. La commande décrit une échéance et sert pour toutes les périodes. Le prix unitaire peut \
-dépasser celui de la commande de 5 % au plus, pour tenir compte des indexations.""",
-    """Pour un acompte, il faut une commande, sans réception. Il est souvent \
-exprimé en nombre d'unités de la commande ; seul compte le montant demandé, qui ne doit pas \
-dépasser 30 % du total de la commande.""",
-    """Pour un déplacement, ni commande ni réception ne sont exigées. S'il y a une \
-commande, c'est celle de la mission et il n'y a rien à rapprocher.""",
+compte. La commande décrit une échéance et sert pour toutes les périodes ; on ne contrôle pas la \
+quantité. Le prix unitaire peut dépasser celui de la commande de 5 % au plus, pour tenir compte \
+des indexations.""",
+    """Pour un acompte, il faut une commande. Seul compte le montant demandé, qui \
+ne doit pas dépasser 30 % du total de la commande. Il peut être exprimé en une somme, en unités \
+ou en fraction de prix : on ne contrôle ni la quantité ni le prix unitaire. Une réception \
+éventuelle concerne une autre partie de la commande et n'entre pas en compte.""",
+    """Pour un déplacement, ni commande ni réception ne sont exigées. S'il y en a, \
+elles concernent la mission et il n'y a rien à rapprocher.""",
     """Dès qu'un de ces contrôles échoue, ou qu'une commande exigée manque, la \
 facture est bloquée.""",
     """Une facture sans anomalie est payée, sauf si son montant impose le visa d'un \
@@ -78,24 +84,27 @@ chiffres du compte figurant sur la facture diffèrent de ceux de la fiche, on bl
 il s'agit souvent d'une fraude.
 
 2. La nature de la dépense. Il faut la comprendre à partir des libellés et du message, sans se \
-fier à un mot isolé ; aucun champ ne l'indique. Est un déplacement la refacturation des trajets, \
-nuits et repas des intervenants, mais pas de leur travail. Est un acompte toute somme réclamée \
-avant la livraison ou l'exécution et qui sera déduite du total : cette règle prime sur l'objet \
-de la commande. Est un abonnement ce qui est dû à chaque période, utilisé ou non (location, \
-accès, contrat d'entretien), y compris lorsqu'il est facturé d'avance. Est une prestation un \
-travail ponctuel terminé, pièces éventuelles comprises. Est du matériel un bien dont nous \
-devenons propriétaires, livraison et pose éventuelles comprises.
+fier à un mot isolé ; aucun champ ne l'indique, et la facture l'emporte si la commande laisse \
+penser autre chose. Est un déplacement la refacturation des trajets, nuits et repas des \
+intervenants, mais pas de leur travail. Est un acompte toute somme réclamée avant la livraison \
+ou l'exécution et qui sera déduite du total : cette règle prime sur l'objet de la commande. Est \
+un abonnement ce qui est dû à chaque période, utilisé ou non (location, accès, contrat \
+d'entretien), y compris lorsqu'il est facturé d'avance ; le même travail, fait une seule fois, \
+est une prestation. Est une prestation un travail ponctuel terminé, pièces éventuelles \
+comprises. Est du matériel un bien dont nous devenons propriétaires, livraison et pose \
+éventuelles comprises.
 
-3. Les rapprochements. Le déplacement n'exige ni commande ni réception ; une commande éventuelle \
-est celle de la mission et ne se rapproche pas. Les quatre autres natures exigent une commande. \
-L'acompte est limité à 30 % du total commandé et ne suppose aucune réception. L'abonnement n'en \
-suppose pas davantage, et une réception éventuelle est ignorée : la commande décrit une échéance \
-et sert à toutes les périodes, avec un prix unitaire qui peut l'excéder de 5 % au maximum. Pour \
-le matériel et les prestations, on compare ligne par ligne la quantité facturée au cumul des \
-réceptions, qu'elle ne peut excéder ; pour une prestation, la réception est la validation de nos \
-équipes. Le prix unitaire du matériel peut excéder de 2 % au maximum celui de la commande, celui \
-d'une prestation ne peut l'excéder du tout. Une livraison partielle peut donner lieu à une \
-facture partielle.
+3. Les rapprochements. Le déplacement n'exige ni commande ni réception ; si elles existent, \
+elles concernent la mission et ne se rapprochent pas. Les quatre autres natures exigent une \
+commande. L'acompte est limité à 30 % du total commandé ; ni sa quantité, ni son prix unitaire, \
+ni les réceptions n'entrent en compte. L'abonnement se passe aussi de réception, celle qui \
+existerait est ignorée, et sa quantité n'est pas contrôlée : la commande décrit une échéance et \
+sert à toutes les périodes, avec un prix unitaire qui peut l'excéder de 5 % au maximum. Pour le \
+matériel et les prestations, on compare ligne par ligne la quantité facturée au cumul des \
+réceptions, qu'elle ne peut excéder et qui fait foi face aux affirmations du fournisseur ; pour \
+une prestation, la réception est la validation de nos équipes. Le prix unitaire du matériel peut \
+excéder de 2 % au maximum celui de la commande, celui d'une prestation ne peut l'excéder du \
+tout. Une livraison partielle peut donner lieu à une facture partielle.
 
 4. La décision. La moindre anomalie, ou l'absence d'une commande exigée, entraîne un blocage, \
 même pour un gros montant. En l'absence d'anomalie, le visa d'un responsable est requis lorsque \
