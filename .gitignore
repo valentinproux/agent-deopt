@@ -13,7 +13,5 @@ runs/
 # Secrets
 .env
 
-# Contexte local
-CLAUDE.md
-.claude/
+# Système
 .DS_Store
