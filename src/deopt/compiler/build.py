@@ -27,6 +27,9 @@ from deopt.contracts import Classifier, Environment, Json, Tool, ToolCall, Trace
 
 Fields = Mapping[str, Json]
 
+# Beyond this many values a text is prose or a name. Rules on it would be learned by heart.
+MAX_CATEGORIES = 50
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -215,7 +218,7 @@ def _study(
         if name in identifiers or not kinds[name] & {"string", "boolean"}:
             continue
         counts = Counter(f[name] for f in cases if f.get(name) is not None)
-        if all(_is_date(value) for value in counts):
+        if len(counts) > MAX_CATEGORIES or all(_is_date(value) for value in counts):
             continue
         if "boolean" in kinds[name] or len(counts) * enough <= counts.total():
             categories[name] = tuple(sorted(v for v, n in counts.items() if n >= enough))
