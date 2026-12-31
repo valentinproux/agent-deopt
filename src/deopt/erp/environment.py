@@ -15,6 +15,8 @@ from deopt.erp.records import File, Line, Supplier
 from deopt.erp.texts import Split
 from deopt.erp.truth import Rules, Verdict, judge
 
+# Results name the version they were measured on. Change it with any change of the outputs.
+ERP_VERSION = "3"
 VAT_PERCENT = 20
 
 _SCHEMA = """

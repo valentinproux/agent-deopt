@@ -1,9 +1,10 @@
+import hashlib
 import json
 from datetime import date
 
 import pytest
 
-from deopt.erp import CHANGES, load, policy
+from deopt.erp import CHANGES, ERP_VERSION, load, policy
 from deopt.erp.texts import WORDINGS, pool
 from deopt.erp.truth import DEPOSIT, NATURES
 
@@ -249,3 +250,19 @@ def test_no_easy_clue_outside_the_text():
                 f.order and f.invoice.lines[0].unit_price < 0.9 * f.order.lines[0].unit_price
                 for f in files
             )
+
+
+# Published results depend on these exact outputs. If this test fails on purpose, raise
+# ERP_VERSION, record the new fingerprint and rerun every measure made on the old version.
+FINGERPRINTS = {"3": "8b996278d0a95c64"}
+
+
+def test_outputs_are_frozen():
+    digest = hashlib.sha256()
+    for change in (None, *CHANGES):
+        company = load(911, 60, change=change, at=0 if change else None)
+        for case in company.case_ids:
+            verdict = company.truth[case]
+            known = [read_everything(company, case), verdict.nature, verdict.decision.action]
+            digest.update(json.dumps(known, ensure_ascii=False).encode())
+    assert FINGERPRINTS[ERP_VERSION] == digest.hexdigest()[:16]
