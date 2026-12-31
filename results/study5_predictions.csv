@@ -1,0 +1,7 @@
+prediction,quantity,estimate,low,high,expected,verdict
+X1,"false alarms, reference error 0.01, audits 0.05",0,0,0.0362167,< 0.1,confirmed
+X1,"false alarms, reference error 0.01, audits 0.2",0,0,0.0362167,< 0.1,confirmed
+X1,"false alarms, reference error 0.05, audits 0.05",0,0,0.0362167,< 0.1,confirmed
+X1,"false alarms, reference error 0.05, audits 0.2",0,0,0.0362167,< 0.1,confirmed
+X2,"reduction given up, oral",0.02834,0.0181676,0.0400744,< 0.1,confirmed
+X2,"reduction given up, exemption",0.0760308,0.0405151,0.117071,> 0.1,undecided

@@ -58,6 +58,8 @@ def play_1d(scenario: str, error: float, seed: int) -> list[dict]:
         row |= {"policy": policy.name, "seed": seed, "first_tolerance": tolerance}
         # Share of the last 1,000 invoices still handled by the reference.
         row["reference_share_end"] = out.reference_calls[-1_000:].mean()
+        if scenario == "stable":
+            row["false_alarm"] = float(len(out.alarms) > 0)
         rows.append(row | measure(s.stream, out))
     return rows
 
