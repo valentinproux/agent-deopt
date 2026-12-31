@@ -12,6 +12,7 @@ from deopt.erp import policy
 from deopt.erp.changes import CHANGES, View
 from deopt.erp.generator import make_case, make_suppliers
 from deopt.erp.records import File, Line, Supplier
+from deopt.erp.texts import Split
 from deopt.erp.truth import Rules, Verdict, judge
 
 VAT_PERCENT = 20
@@ -209,12 +210,22 @@ class Company:
         return InvoiceEnvironment(self._database, case_id, self._after if changed else self._before)
 
 
-def load(seed: int, n: int, change: str | None = None, at: int | None = None) -> Company:
+def load(
+    seed: int,
+    n: int,
+    change: str | None = None,
+    at: int | None = None,
+    wordings: Split = "all",
+) -> Company:
     """Build `n` invoices. From the invoice of index `at` on, `change` is in force.
 
     `change` is a key of `CHANGES`; `at` defaults to the middle of the stream. Invoices do not
     depend on `n`, and are the same with and without a change unless it brings a new nature.
+    `wordings` keeps the "train" or the "test" phrasings only: no sentence of a supplier about its
+    expense belongs to both.
     """
+    if wordings not in get_args(Split):
+        raise ValueError(f"unknown wordings: {wordings}, expected one of {get_args(Split)}")
     if change is not None and change not in CHANGES:
         raise ValueError(f"unknown change: {change}, expected one of {', '.join(CHANGES)}")
     if change is None and at is not None:
@@ -223,21 +234,21 @@ def load(seed: int, n: int, change: str | None = None, at: int | None = None) ->
     after = CHANGES[change] if change else None
 
     suppliers = make_suppliers(seed)
-    truth, files, wordings = {}, {}, {}
+    truth, files, indices = {}, {}, {}
     for index in range(n):
         current = after if index >= changed_at else None
         file, nature, wording = make_case(
-            seed, index, suppliers, current.new_nature if current else None
+            seed, index, suppliers, current.new_nature if current else None, wordings
         )
         case_id = file.invoice.invoice_id
         files[case_id] = file
-        wordings[case_id] = wording
+        indices[case_id] = wording
         truth[case_id] = judge(file, nature, current.rules if current else Rules())
     return Company(
         case_ids=tuple(files),
         truth=truth,
         files=files,
-        wordings=wordings,
+        wordings=indices,
         changed_at=changed_at,
         _database=_store(suppliers, files.values()),
         _before=View(),

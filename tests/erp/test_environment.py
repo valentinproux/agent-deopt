@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 
 from deopt.erp import CHANGES, load, policy
-from deopt.erp.texts import TEMPLATES
+from deopt.erp.texts import WORDINGS, pool
 from deopt.erp.truth import DEPOSIT, NATURES
 
 N = 300
@@ -177,5 +177,57 @@ def test_invoice_dates_span_the_year():
     assert days == sorted(days)
 
 
-def test_every_nature_has_enough_wordings_to_hold_some_out():
-    assert all(len(TEMPLATES[nature]) == 12 for nature in NATURES)
+def test_held_out_wordings_are_never_seen_in_training():
+    train, test = (load(7, 600, wordings=split) for split in ("train", "test"))
+    for nature in NATURES:
+        assert len(WORDINGS[nature]) >= 30
+        messages = [
+            {wording.message for wording in (WORDINGS[nature][i] for i in pool(nature, split))}
+            for split in ("train", "test")
+        ]
+        assert messages[0] and messages[1] and not messages[0] & messages[1]
+        used = [
+            {c.wordings[case] for case in c.case_ids if c.truth[case].nature == nature}
+            for c in (train, test)
+        ]
+        assert used[0] <= set(pool(nature, "train")) and used[1] <= set(pool(nature, "test"))
+    with pytest.raises(ValueError, match="unknown wordings"):
+        load(7, 10, wordings="validation")
+
+
+def test_no_structural_profile_belongs_to_one_nature():
+    company = load(7, 2_000)
+    seen = {nature: set() for nature in NATURES}
+    for case, file in company.files.items():
+        shape = (file.order is not None, bool(file.receipts), file.invoice.lines[0].quantity > 1)
+        seen[company.truth[case].nature].add(shape)
+    assert len({frozenset(shapes) for shapes in seen.values()}) == 1
+    assert len(seen["materiel"]) == 6
+
+
+def test_limits_are_probed_from_both_sides():
+    company = load(7, 4_000)
+    files = [(company.truth[case].nature, file) for case, file in company.files.items()]
+    for limit in (500_00, 5_000_00, 10_000_00):
+        gaps = [file.invoice.total - limit for _, file in files]
+        assert 0 in gaps
+        assert any(0 < gap < 2_000 for gap in gaps) and any(-2_000 < gap < 0 for gap in gaps)
+    advances = [
+        file.invoice.total * 100 - file.order.total * 30
+        for nature, file in files
+        if nature == "acompte" and file.order
+    ]
+    assert 0 in advances and any(0 < gap <= 200_00 for gap in advances)
+
+
+def test_prices_stay_plausible(company):
+    for case, file in company.files.items():
+        if file.order and company.truth[case].nature != "deplacement":
+            assert all(15_00 <= line.unit_price <= 5_100_00 for line in file.order.lines)
+
+
+def test_text_that_says_nothing_started_has_no_receipt():
+    company = load(7, 2_000)
+    for case, file in company.files.items():
+        if WORDINGS[company.truth[case].nature][company.wordings[case]].not_started:
+            assert not file.receipts
