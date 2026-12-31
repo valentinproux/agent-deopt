@@ -1,0 +1,11 @@
+prediction,quantity,estimate,low,high,expected,verdict
+G1,"extra exposure on oral, every_1000",408442,248287,588639,> 0,confirmed
+G1,"extra exposure on oral, every_2000",628651,477121,782116,> 0,confirmed
+G1,"extra exposure on oral, every_3000",906665,743737,1.06136e+06,> 0,confirmed
+G1,"extra exposure on oral, every_6000",2.07892e+06,1.83056e+06,2.33243e+06,> 0,confirmed
+G2,"reduction behind audit, exemption, every_3000",0.0706704,0.0384666,0.103668,< 0.1,undecided
+G3,"error rate over audit's, stable, every_2000",9.78719,7.61401,12.6615,> 2,confirmed
+G4,"extra exposure on exemption, five_alike",-15315.2,-41204.1,9230.5,< 0,undecided
+G4,"streams with a false alarm, five_alike",0.1,0.0279254,0.236637,> 0.1,undecided
+G5,"worst-case reduction, mixed over audit_eur",0.0957875,0.0647358,0.129002,> 0.1,undecided
+G5,"worst-case reduction, mixed over audit",-0.0363017,-0.0529241,-0.0197017,< 0,confirmed

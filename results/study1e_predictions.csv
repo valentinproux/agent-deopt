@@ -1,0 +1,14 @@
+prediction,quantity,estimate,low,high,expected,verdict
+E1,"needless rebuilds, rebuild",1,0.963783,1,> 0.9,confirmed
+E1,"needless rebuilds, probation_20",0.03,0.00622997,0.0851761,< 0.1,confirmed
+E1,"calls saved on reworded, probation_20",237.33,218.19,255.861,> 150,confirmed
+E1,"needless rebuilds, probation_50",0.03,0.00622997,0.0851761,< 0.1,confirmed
+E1,"calls saved on reworded, probation_50",207.86,194.15,222.85,> 150,confirmed
+E1,"needless rebuilds, probation_100",0.04,0.0110045,0.0992572,< 0.1,confirmed
+E1,"calls saved on reworded, probation_100",194.46,175.809,211.86,> 150,confirmed
+E2,"extra euros lost on announced, probation_20",104697,86534.7,122896,> 50000,confirmed
+E2,"extra euros lost on announced, probation_20",104697,86534.7,122896,< 250000,confirmed
+E2,"extra euros lost on announced, probation_100",5416.28,-216.109,12108,> -15000,confirmed
+E2,"extra euros lost on announced, probation_100",5416.28,-216.109,12108,< 15000,confirmed
+E3,"break-even harmless share, probation_20, 1 EUR/call",0.997738,0.997213,0.998126,> 0.99,confirmed
+E4,"extra euros lost on announced_late, probation_100 over probation_20",351867,283271,425104,> 100000,confirmed

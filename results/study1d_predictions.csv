@@ -1,0 +1,12 @@
+prediction,quantity,estimate,low,high,expected,verdict
+D1,"false alarms, reference error 0.05",1,0.911903,1,> 0.8,confirmed
+D1,"false alarms, reference error 0",0,0,0.0880973,< 0.1,confirmed
+D1,"false alarms, reference error 0.01",0.05,0.00611365,0.169197,< 0.1,undecided
+D2,"false alarms, worst cell (error 0.05, audits 0.2)",0.525,0.36128,0.68488,< 0.1,rejected
+D3,"reduction given up, oral",-0.000775219,-0.0033988,0.00192011,< 0.05,confirmed
+D3,"reduction given up, exemption",0.0071201,-0.0241167,0.0483884,< 0.1,confirmed
+D4,"reduction, oral, 1% audits",0.680676,0.610494,0.743235,< 0.7,undecided
+D4,"reduction, oral, 5% audits",0.936235,0.920473,0.950176,> 0.85,confirmed
+D4,"gain from 5% to 20% audits, oral",0.0460232,0.0320479,0.0617865,< 0.08,confirmed
+D4,"reduction, exemption, 1% audits",0.349924,0.262588,0.442487,< 0.3,undecided
+D5,"reference share, oral, error 0.05",0.399035,0.327766,0.46954,> 0.3,confirmed

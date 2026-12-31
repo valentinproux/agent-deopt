@@ -1,0 +1,10 @@
+prediction,quantity,estimate,low,high,expected,verdict
+F1,"reduction, gradual",0.818371,0.802775,0.834253,> 0.7,confirmed
+F1,"reference share, gradual",0.267412,0.238998,0.297494,> 0.2,confirmed
+F2,"reference share spared by recent traces, gradual",0.0669167,0.0517632,0.0831876,> 0.05,confirmed
+F2,"reduction given up by recent traces, gradual",-0.0153888,-0.0246788,-0.00590966,< 0.05,confirmed
+F3,"alarm between the changes, double",1,0.963783,1,> 0.95,confirmed
+F3,"alarm after the second, double",0.98,0.929616,0.997569,> 0.8,confirmed
+F3,"reduction, double",0.918947,0.91191,0.925772,> 0.8,confirmed
+F4,"reduction, double_close",0.925326,0.919643,0.931048,> 0.75,confirmed
+F4,"reference share spared by recent traces, double_close",0.00768,0.00385933,0.0117626,> 0,confirmed
