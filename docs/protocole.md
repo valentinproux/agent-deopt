@@ -75,3 +75,76 @@ Politique ajoutée : `segments`. Graines nouvelles : 1000 à 1039. Réglages ide
 
 **Lecture.** Si la fenêtre reste devant `segments`, on garde la fenêtre dans le produit et on présente
 l'e-detector comme une option pour qui a besoin d'une garantie.
+
+---
+
+## Amendement 2 (31 décembre 2026, avant tout code et toute mesure de 1d, 1e et 1f)
+
+**Commun.** Toujours en simulation, sans LLM. Point de départ : la politique `audit` avec les réglages de
+l'amendement 1 (audit 5 %, tolérance 2 %, 1 000 audits avant fausse alarme). Les prédictions viennent des
+délais publiés en 1b et du calcul à la main, aucun essai n'a été lancé. Les paramètres ci-dessous sont fixés
+d'avance et ne seront pas ajustés sur ces graines. « Réduction » veut toujours dire : baisse des euros payés à
+tort après la dérive, par rapport à `compiled` sur les mêmes flux.
+
+**Incertitude.** Intervalles à 95 % par bootstrap apparié : on retire les graines avec remise (10 000 tirages),
+toutes les politiques d'une graine restent ensemble. **Verdict** : *confirmée* si l'estimation et tout
+l'intervalle respectent le seuil, *rejetée* si aucun des deux ne le respecte, *indécise* si l'intervalle
+contient le seuil. Pour une part de flux, l'intervalle est celui de Clopper-Pearson.
+
+### 1d, taux d'audit et qualité de la référence
+Graines 2000 à 2039. Audit à 1, 2, 5, 10, 20 % ; erreurs de la référence à 0, 1, 3, 5 %, aussi dans les traces
+d'apprentissage. Scénarios `stable`, `oral`, `exemption`. Deux réglages de la tolérance :
+- `fixe` : 2 % ;
+- `qualifiée` : borne supérieure de Clopper-Pearson à 95 % du taux de désaccord mesuré sur les 40 % de traces
+  gardées pour la qualification, recalculée à chaque reconstruction. Elle n'utilise que des données
+  disponibles en production.
+
+*Pourquoi* : l'e-detector surveille les désaccords, pas les erreurs du programme. Si la référence se trompe plus
+que la tolérance, il doit alarmer sans aucun changement, et il aura raison du point de vue de sa définition.
+
+- **D1** : `fixe`, audit 5 %, flux `stable` : au moins 80 % des flux ont une fausse alarme quand la référence se
+  trompe à 5 %, au plus 10 % quand elle se trompe à 0 ou 1 %.
+- **D2** : `qualifiée` : au plus 10 % de flux `stable` avec fausse alarme dans chacune des 20 cases.
+- **D3** : à 1 % d'erreurs et 5 % d'audits, `qualifiée` perd au plus 5 points de réduction sur `oral` et
+  10 points sur `exemption` par rapport à `fixe`.
+- **D4** : `fixe`, 1 % d'erreurs, `oral` : réduction inférieure à 70 % avec 1 % d'audits, d'au moins 85 % avec
+  5 %, et passer de 5 à 20 % rapporte moins de 8 points. Sur `exemption`, 1 % d'audits réduit de moins de 30 %.
+- **D5** : à 5 % d'erreurs et 5 % d'audits, sur `oral`, la référence traite plus de 30 % des factures même avec
+  `qualifiée` : le seuil de retour au programme (8 %) devient presque inatteignable.
+
+### 1e, reconstruire tout de suite ou mettre en probation
+Graines 2100 à 2199. Quand le document change : `rebuild` (actuel) passe à la référence et reconstruit.
+En probation, le programme continue, le taux d'audit monte, et le même e-detector décide ; sans alarme à la fin,
+le nouveau document est accepté et l'audit revient à 5 %. Budget égal pour les trois variantes, 200 audits
+attendus : `probation_20` (20 % pendant 1 000 factures), `probation_50` (50 %, 400), `probation_100` (100 %, 200).
+Une facture auditée reçoit la décision de la référence avant paiement.
+Scénarios `reworded`, `announced`, et `announced_late` : le document change, la règle ne s'applique
+que 500 factures plus tard.
+
+- **E1** : sur `reworded`, `rebuild` reconstruit inutilement dans 100 % des flux, chaque probation dans au plus
+  10 %, avec au moins 150 appels à la référence économisés par flux.
+- **E2** : sur `announced`, `probation_20` fait perdre entre 50 et 250 k€ de plus que `rebuild` ;
+  `probation_100` reste à moins de 15 k€ d'écart.
+- **E3** : à 1 € l'appel, `probation_20` n'est rentable que si plus de 99 % des changements de document sont
+  sans effet. Seuil calculé par L / (L + S), avec L les euros perdus en plus sur `announced` (surcoût d'appels
+  compris) et S les appels économisés sur `reworded`.
+- **E4** : sur `announced_late`, `probation_100` se termine avant le changement et perd au moins 100 k€ de plus
+  que `probation_20`.
+
+### 1f, changement progressif et changements successifs
+Graines 2200 à 2299. Document inchangé dans tous les cas.
+- `gradual` : le seuil passe de 10 000 à 5 000 € pour une part des factures, tirée au hasard, qui croît
+  linéairement de 0 à 100 % entre la 4 000e et la 8 000e.
+- `double` : seuil abaissé à la 4 000e, puis transporteurs envoyés au responsable à la 8 000e.
+- `double_close` : les mêmes, le second changement à la 4 800e, donc souvent pendant la reconstruction.
+
+Politiques : `compiled`, `window`, `audit`, et `audit_recent`, identique à `audit` mais dont la reconstruction
+ne garde que la moitié la plus récente des traces collectées (400 au minimum), pour oublier l'ancienne règle.
+
+- **F1** : sur `gradual`, `audit` réduit la perte d'au moins 70 %, mais la référence traite plus de 20 % des
+  factures (environ 8 % après un changement brusque), faute de traces cohérentes pour se qualifier.
+- **F2** : sur `gradual`, `audit_recent` économise au moins 5 points de part de référence, pour au plus 5 points
+  de réduction en moins.
+- **F3** : sur `double`, `audit` donne l'alarme entre les deux changements dans au moins 95 % des flux et après le
+  second dans au moins 80 %, avec une réduction totale d'au moins 80 %.
+- **F4** : sur `double_close`, `audit` réduit d'au moins 75 %, et `audit_recent` appelle moins la référence.
