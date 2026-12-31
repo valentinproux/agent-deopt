@@ -16,6 +16,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["matplotlib>=3.9", "pytest>=8.3", "ruff>=0.8"]
+demo = ["fastapi>=0.115", "httpx>=0.28", "uvicorn>=0.32"]
 
 [project.scripts]
 deopt = "deopt.experiment:main"
