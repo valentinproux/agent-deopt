@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Données et sorties lourdes
+data/
+runs/
+*.parquet
+
+# Secrets
+.env
+
+# Contexte local
+CLAUDE.md
+.claude/
+.DS_Store
