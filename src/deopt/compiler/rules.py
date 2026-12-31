@@ -20,6 +20,9 @@ Operator = Literal["<=", ">", "is", "is not", "present", "missing"]
 # Extra correct cases a fact must bring to go first. Below, it may just fit a few mistakes.
 MIN_GAIN = 3
 
+# How far a threshold may move to reach a number of the document, relative to its value.
+CITED_REACH = 0.05
+
 
 @dataclass(frozen=True)
 class Condition:
@@ -64,8 +67,13 @@ def learn_rules(
     categories: Mapping[str, Sequence[Json]],
     min_support: int,
     min_agreement: float,
+    cited: Sequence[float] = (),
 ) -> tuple[Rule, ...]:
-    """Rules to try in order: decisive facts, then the leaves of a tree, which cover the rest."""
+    """Rules to try in order: decisive facts, then the leaves of a tree, which cover the rest.
+
+    `cited` are numbers written in the rules document. A learned threshold moves to the closest
+    one when the traces do not object.
+    """
     tests, matrix = _tests(cases, numeric, categories)
     labels = np.asarray(actions)
     rows = np.arange(len(labels))
@@ -79,7 +87,9 @@ def learn_rules(
         rule, covered = found
         first.append(rule)
         rows = rows[~covered]
-    rest = _read_tree(model.tree_, tests, matrix[rows], labels[rows], min_agreement)
+    matrix, labels = matrix[rows], labels[rows]
+    cuts = _cited_cuts(model.tree_, tests, matrix, labels, cited)
+    rest = _read_tree(model.tree_, cuts, tests, matrix, labels, min_agreement)
     return (*first, *sorted(rest, key=lambda rule: -rule.support))
 
 
@@ -122,7 +132,47 @@ def _decisive_fact(tests, matrix, labels, guesses, min_support) -> tuple[Rule, n
     return best
 
 
-def _read_tree(tree, tests, matrix, labels, min_agreement) -> list[Rule]:
+def _go_left(tree, node: int, column: np.ndarray, cuts: Mapping[int, float]) -> np.ndarray:
+    if node in cuts:
+        low = column <= cuts[node]
+    else:
+        # The tree compares in single precision.
+        low = column.astype(np.float32) <= tree.threshold[node]
+    return np.where(np.isnan(column), bool(tree.missing_go_to_left[node]), low)
+
+
+def _errors(tree, node: int, cuts, matrix: np.ndarray, labels: np.ndarray) -> float:
+    """Traces that disagree with the majority of their leaf. Infinite if a leaf is empty."""
+    if len(labels) == 0:
+        return math.inf
+    if tree.children_left[node] == -1:
+        return len(labels) - np.unique(labels, return_counts=True)[1].max()
+    left = _go_left(tree, node, matrix[:, tree.feature[node]], cuts)
+    return sum(
+        _errors(tree, child, cuts, matrix[side], labels[side])
+        for child, side in ((tree.children_left[node], left), (tree.children_right[node], ~left))
+    )
+
+
+def _cited_cuts(tree, tests, matrix, labels, cited: Sequence[float]) -> dict[int, float]:
+    """Nodes whose threshold can be a cited number without more errors on the traces."""
+    cuts: dict[int, float] = {}
+    errors = _errors(tree, 0, cuts, matrix, labels)
+    for node in range(tree.node_count):
+        if tree.children_left[node] == -1 or tests[tree.feature[node]][1] is not None:
+            continue
+        learned = tree.threshold[node]
+        close = [c for c in cited if abs(c - learned) <= CITED_REACH * abs(learned)]
+        trials = [
+            (_errors(tree, 0, {**cuts, node: c}, matrix, labels), abs(c - learned), c)
+            for c in close
+        ]
+        if trials and min(trials)[0] <= errors:
+            errors, _, cuts[node] = min(trials)
+    return cuts
+
+
+def _read_tree(tree, cuts, tests, matrix, labels, min_agreement) -> list[Rule]:
     """One rule per leaf."""
     rules: list[Rule] = []
 
@@ -134,14 +184,9 @@ def _read_tree(tree, tests, matrix, labels, min_agreement) -> list[Rule]:
             rules.append(Rule(action, _merge(path), len(rows), round(agreement, 3)))
             return
         column = tree.feature[node]
-        values, threshold = matrix[rows, column], tree.threshold[node]
-        # The tree compares in single precision, so the same precision decides the sides here.
-        left = np.where(
-            np.isnan(values),
-            bool(tree.missing_go_to_left[node]),
-            values.astype(np.float32) <= threshold,
-        )
-        below, above = _split(tests[column], values, left, threshold)
+        values = matrix[rows, column]
+        left = _go_left(tree, node, values, cuts)
+        below, above = _split(tests[column], values, left, tree.threshold[node], cuts.get(node))
         visit(tree.children_left[node], rows[left], (*path, below))
         visit(tree.children_right[node], rows[~left], (*path, above))
 
@@ -155,14 +200,18 @@ def _tests(cases, numeric, categories) -> tuple[list[tuple[str, Json]], np.ndarr
     for name, known in categories.items():
         values = [feature_value(name, c) for c in cases]
         candidates += [((name, k), [float(same(v, k)) for v in values]) for k in known]
-    # A tree only sees the order of the values: a total with and without tax are one column.
+    # A tree only sees the order of the values, either way: a total with and without tax, or a
+    # ratio and its inverse, are one column. The first is kept. Categories stay as they are.
     unique: dict[bytes, tuple[tuple[str, Json], np.ndarray]] = {}
     for test, values in candidates:
         column = np.array(values, dtype=float)
         order = np.unique(column, return_inverse=True)[1]
         if order.any():
-            key = order.tobytes() + np.isnan(column).tobytes()
-            unique.setdefault(key, (test, column))
+            missing = np.isnan(column)
+            inverse = np.where(missing, order, order[~missing].max(initial=0) - order)
+            keys = [ranks.tobytes() + missing.tobytes() for ranks in (order, inverse)]
+            if test[1] is not None or keys[1] not in unique:
+                unique.setdefault(keys[0], (test, column))
     if not unique:
         return [("", None)], np.zeros((len(cases), 1))
     tests, columns = zip(*unique.values(), strict=True)
@@ -170,7 +219,11 @@ def _tests(cases, numeric, categories) -> tuple[list[tuple[str, Json]], np.ndarr
 
 
 def _split(
-    test: tuple[str, Json], values: np.ndarray, left: np.ndarray, threshold: float
+    test: tuple[str, Json],
+    values: np.ndarray,
+    left: np.ndarray,
+    threshold: float,
+    cited: float | None,
 ) -> tuple[Condition, Condition]:
     name, category = test
     if category is not None:
@@ -179,7 +232,9 @@ def _split(
         return Condition(name, "present"), Condition(name, "missing")
     known = ~np.isnan(values)
     low, high = values[left & known].max(), values[~left & known].min()
-    cut = roundest(float(low), float(high)) if low < high else float(threshold)
+    cut = cited
+    if cut is None:
+        cut = roundest(float(low), float(high)) if low < high else float(threshold)
     missing_left = bool((left & ~known).any())
     missing_right = bool((~left & ~known).any())
     return (

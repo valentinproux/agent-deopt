@@ -100,9 +100,10 @@ RECEIPTS = {
         ("count(receipts.receipts[].lines)", 3),
         (
             "ratio(sum(receipts.receipts[].lines[].quantity), sum(invoice.lines[].quantity))",
-            0.666667,
+            0.666666667,
         ),
-        ("worst(receipts.receipts[].lines[].quantity, invoice.lines[].quantity, line)", 0.5),
+        ("lowest(receipts.receipts[].lines[].quantity, invoice.lines[].quantity, line)", 0.5),
+        ("highest(receipts.receipts[].lines[].quantity, invoice.lines[].quantity, line)", 1),
         ("invoice.unknown", None),
         ("ratio(invoice.total, invoice.unknown)", None),
     ],
@@ -113,12 +114,12 @@ def test_derived_features(feature, value):
 
 
 def test_an_empty_list_counts_as_zero_and_an_unread_one_as_missing():
-    worst = "worst(receipts.receipts[].lines[].quantity, invoice.lines[].quantity, line)"
+    lowest = "lowest(receipts.receipts[].lines[].quantity, invoice.lines[].quantity, line)"
     empty = case_fields("C1", {"invoice": INVOICE, "receipts": {"receipts": []}})
     unread = case_fields("C1", {"invoice": INVOICE})
     assert feature_value("sum(receipts.receipts[].lines[].quantity)", empty) == 0
-    assert feature_value(worst, empty) == 0
-    assert feature_value(worst, unread) is None
+    assert feature_value(lowest, empty) == 0
+    assert feature_value(lowest, unread) is None
 
 
 def test_schema_sees_inside_lists():

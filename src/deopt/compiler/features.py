@@ -117,7 +117,7 @@ def _ratio(fields: Mapping[str, Json], left: str, right: str) -> Json:
     a, b = feature_value(left, fields), feature_value(right, fields)
     if type_name(a) != "number" or type_name(b) != "number" or b == 0:
         return None
-    return round(a / b, 6)
+    return round(a / b, 9)
 
 
 def _equal(fields: Mapping[str, Json], left: str, right: str) -> Json:
@@ -125,26 +125,38 @@ def _equal(fields: Mapping[str, Json], left: str, right: str) -> Json:
     return None if a is None or b is None else same(a, b)
 
 
-def _worst(fields: Mapping[str, Json], left: str, right: str, key: str) -> Json:
-    """Smallest left / right over the right rows, with the left rows summed per key.
+def _line_ratios(fields: Mapping[str, Json], left: str, right: str, key: str) -> list[float]:
+    """left / right for each right row, with the left rows summed per key.
 
     Compares line by line what totals would average out: received against billed, for instance.
     """
-    (supply, x), (demand, y) = _split_column(fields, left), _split_column(fields, right)
-    if supply is None or not demand:
-        return None
+    (above, x), (below, y) = _split_column(fields, left), _split_column(fields, right)
+    if above is None or below is None:
+        return []
+    if any(type_name(v) != "number" for v in [r.get(x) for r in above] + [r.get(y) for r in below]):
+        return []
     totals: dict[Json, float] = {}
-    for row in supply:
-        if type_name(row.get(x)) != "number":
-            return None
+    for row in above:
         totals[row.get(key)] = totals.get(row.get(key), 0) + row[x]
-    if any(type_name(row.get(y)) != "number" for row in demand):
-        return None
-    shares = [totals.get(row.get(key), 0) / row[y] for row in demand if row[y]]
-    return round(min(shares), 6) if shares else None
+    return [round(totals.get(row.get(key), 0) / row[y], 9) for row in below if row[y]]
 
 
-_DERIVED = {"count": _count, "sum": _sum, "ratio": _ratio, "equal": _equal, "worst": _worst}
+def _lowest(fields: Mapping[str, Json], left: str, right: str, key: str) -> Json:
+    return min(_line_ratios(fields, left, right, key), default=None)
+
+
+def _highest(fields: Mapping[str, Json], left: str, right: str, key: str) -> Json:
+    return max(_line_ratios(fields, left, right, key), default=None)
+
+
+_DERIVED = {
+    "count": _count,
+    "sum": _sum,
+    "ratio": _ratio,
+    "equal": _equal,
+    "lowest": _lowest,
+    "highest": _highest,
+}
 
 
 def text_of(paths: Sequence[str], fields: Mapping[str, Json]) -> str:

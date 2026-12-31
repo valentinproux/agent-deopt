@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import get_args
 
 from deopt.compiler import Program, ProgramExecutor, Settings, TextLabel, compile_traces
@@ -11,7 +11,7 @@ from deopt.compiler.features import case_fields, text_of
 from deopt.contracts import Action, Classifier, Decision, ToolCall, Trace
 from deopt.erp.baseline import keyword_nature
 from deopt.erp.environment import TOOLS, Company
-from deopt.erp.truth import NATURES
+from deopt.erp.truth import NATURES, Rules
 
 NATURE = TextLabel("nature", ("get_invoice.lines[].description", "get_invoice.message"), NATURES)
 
@@ -46,9 +46,9 @@ def copy_truth(company: Company, case_ids: Sequence[str], errors: float, seed: i
 class PerfectClassifier:
     """Knows the nature behind each text. An upper bound for any model."""
 
-    def __init__(self, company: Company):
+    def __init__(self, *companies: Company):
         self.natures = {}
-        for case_id in company.case_ids:
+        for company, case_id in ((c, case_id) for c in companies for case_id in c.case_ids):
             invoice = company.environment(case_id).call("get_invoice", {"invoice_id": case_id})
             text = text_of(NATURE.fields, case_fields(case_id, {"get_invoice": invoice}))
             self.natures[text] = company.truth[case_id].nature
@@ -73,12 +73,42 @@ def compile_company(
     return compile_traces(traces, TOOLS, [NATURE] if classifier else [], classifier, settings)
 
 
-def score(
+def judge(
     program: Program, company: Company, case_ids: Sequence[str], classifier: Classifier | None
-) -> tuple[float, float]:
-    """Accuracy among decided cases, and share of cases handed to the agent."""
+) -> dict[str, bool | None]:
+    """Is each decision right? None when the program hands the case to the agent."""
     executor = ProgramExecutor(program, classifier)
-    decisions = [(c, executor.run(c, company.environment(c)).decision) for c in case_ids]
-    decided = [(c, d) for c, d in decisions if d is not None]
-    right = sum(d.action == company.truth[c].decision.action for c, d in decided)
-    return right / max(1, len(decided)), 1 - len(decided) / len(case_ids)
+    verdicts = {}
+    for case_id in case_ids:
+        decision = executor.run(case_id, company.environment(case_id)).decision
+        truth = company.truth[case_id].decision.action
+        verdicts[case_id] = None if decision is None else decision.action == truth
+    return verdicts
+
+
+def score(verdicts: Collection[bool | None]) -> tuple[float, float]:
+    """Accuracy among decided cases, and share of cases handed to the agent."""
+    decided = [v for v in verdicts if v is not None]
+    return sum(decided) / max(1, len(decided)), 1 - len(decided) / len(verdicts)
+
+
+def near_limit(company: Company, case_id: str) -> bool:
+    """Is the case close to a limit that applies to its nature: 20 euros, or half a point?"""
+    rules, file, nature = Rules(), company.files[case_id], company.truth[case_id].nature
+    invoice, order = file.invoice, file.order
+    limits = {"prestation": rules.services_above, "deplacement": rules.travel_above}
+    if abs(invoice.total - limits.get(nature, rules.manager_above)) <= 20_00:
+        return True
+    if order is None or nature == "deplacement":
+        return False
+    if nature == "acompte":
+        return abs(100 * invoice.total / order.total - rules.advance_percent) <= 0.5
+    tolerance = {
+        "materiel": rules.goods_tolerance,
+        "prestation": rules.services_tolerance,
+        "abonnement": rules.subscription_tolerance,
+    }[nature]
+    ordered = {line.number: line.unit_price for line in order.lines}
+    excess = [100 * (line.unit_price / ordered[line.number] - 1) for line in invoice.lines]
+    # An unchanged price is the ordinary case, even where no excess is allowed.
+    return any(e != 0 and abs(e - tolerance) <= 0.5 for e in excess)

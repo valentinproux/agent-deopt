@@ -1,7 +1,9 @@
 """Accuracy of compiled programs on the invoice environment, traces with 1% of wrong decisions.
 
-uv run python tests/compiler/measure_erp.py
-uv run python tests/compiler/measure_erp.py --forced   # decide even where the traces disagree
+Programs learn on the `train` wordings and are scored on the `test` wordings.
+
+uv run python tests/compiler/measure_erp.py --traces 1000
+uv run python tests/compiler/measure_erp.py --traces 1000 --forced   # decide without abstaining
 """
 
 from __future__ import annotations
@@ -9,48 +11,58 @@ from __future__ import annotations
 import argparse
 from statistics import mean
 
-from erp_traces import KeywordNature, PerfectClassifier, compile_company, score
+from erp_traces import (
+    KeywordNature,
+    PerfectClassifier,
+    compile_company,
+    judge,
+    near_limit,
+    score,
+)
 
 from deopt.compiler import Settings
 from deopt.erp import load
 
 SEEDS = (1, 2, 3)
-HELD_OUT = 1_000
+HELD_OUT = 1_500
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--traces", type=int, default=1_000)
     parser.add_argument("--forced", action="store_true")
-    settings = Settings(min_agreement=0) if parser.parse_args().forced else Settings()
-    print(
-        "| Traces | Tournures du test | Classifieur | Justesse (min) | Laissé à l'agent | Règles |"
-    )
-    print("|---|---|---|---|---|---|")
-    results: dict[tuple, list] = {}
+    options = parser.parse_args()
+    agreement = 0.0 if options.forced else Settings().min_agreement
+    rows: dict[str, list] = {}
     for seed in SEEDS:
-        company = load(seed, 6_000)
-        cases = company.case_ids
-        even = [c for c in cases if company.wordings[c] % 2 == 0]
-        odd = [c for c in cases if company.wordings[c] % 2 == 1]
-        held_out = cases[-HELD_OUT:]
-        splits = [(count, "connues", cases[:count], held_out) for count in (300, 1_000, 3_000)]
-        splits.append((1_000, "nouvelles", even[:1_000], odd[-HELD_OUT:]))
-        classifiers = {
-            "parfait": PerfectClassifier(company),
-            "mots-clés": KeywordNature(),
-            "aucun": None,
-        }
-        for count, wordings, train, test in splits:
-            for name, classifier in classifiers.items():
-                program = compile_company(company, train, classifier, seed, settings)
-                row = (*score(program, company, test, classifier), len(program.rules))
-                results.setdefault((count, wordings, name), []).append(row)
-    for key, rows in results.items():
-        right, left, size = zip(*rows, strict=True)
+        train = load(seed, options.traces, wordings="train")
+        test = load(seed + 100, HELD_OUT, wordings="test")
+        near = [case_id for case_id in test.case_ids if near_limit(test, case_id)]
+        perfect = PerfectClassifier(train, test)
+        for name, classifier, cited in (
+            ("parfait", perfect, True),
+            ("parfait, seuils appris seulement", perfect, False),
+            ("mots-clés", KeywordNature(), True),
+            ("aucun", None, True),
+        ):
+            settings = Settings(min_agreement=agreement, cited_thresholds=cited)
+            program = compile_company(train, train.case_ids, classifier, seed, settings)
+            verdicts = judge(program, test, test.case_ids, classifier)
+            result = (*score(verdicts.values()), *score([verdicts[c] for c in near]))
+            rows.setdefault(name, []).append((*result, len(near), len(program.rules)))
+    print("| Traces | Classifieur | Justesse (min) | Laissé | Près d'un seuil (min) | Laissé |")
+    print("|---|---|---|---|---|---|")
+    for name, results in rows.items():
+        right, left, near_right, near_left, *_ = zip(*results, strict=True)
         print(
-            f"| {' | '.join(map(str, key))} | {mean(right):.1%} ({min(right):.1%}) "
-            f"| {mean(left):.1%} | {mean(size):.0f} |"
+            f"| {options.traces} | {name} | {mean(right):.1%} ({min(right):.1%}) "
+            f"| {mean(left):.1%} | {mean(near_right):.1%} ({min(near_right):.1%}) "
+            f"| {mean(near_left):.1%} |"
         )
+    cases, sizes = zip(
+        *(result[-2:] for results in rows.values() for result in results), strict=True
+    )
+    print(f"Dossiers près d'un seuil : {sum(cases) // len(rows)}. Règles : {sizes}")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
@@ -41,6 +42,7 @@ class Settings:
     min_share: float = 0.95
     min_agreement: float = 0.8
     max_incomplete: float = 0.1
+    cited_thresholds: bool = True
 
 
 def compile_traces(
@@ -64,8 +66,18 @@ def compile_traces(
     hidden = {*settings.ignored, *(field for t in texts for field in t.fields)}
     assumptions, numeric, categories = _study(cases, results, plan, documents, hidden, settings)
     actions = [t.decision.action for t in kept]
+    cited = []
+    if settings.cited_thresholds:
+        read = _reads(decided, settings.documents)
+        cited = cited_numbers(json.dumps(read, ensure_ascii=False))
     rules = learn_rules(
-        cases, actions, numeric, categories, settings.min_support, settings.min_agreement
+        cases,
+        actions,
+        numeric,
+        categories,
+        settings.min_support,
+        settings.min_agreement,
+        cited,
     )
     used = {c.feature for rule in rules for c in rule.when}
     useless = {label(t.name) for t in texts} - used
@@ -139,6 +151,21 @@ def _documents(
             raise CompilationError(f"traces mix {len(versions)} versions of {name}")
         documents[name] = versions.pop()
     return documents
+
+
+def _reads(traces: Sequence[Trace], names: Collection[str]) -> list[Json]:
+    """One copy of each document: all traces carry the same one."""
+    results = {c.name: c.result for t in traces for c in t.calls if c.name in names}
+    return [results[name] for name in names]
+
+
+def cited_numbers(text: str) -> list[float]:
+    """Numbers of a document, with the ratios a percentage can stand for: 2 % is 0.02 or 1.02."""
+    numbers = {1.0}
+    for digits, percent in re.findall(r"(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)\s*(%?)", text):
+        value = float(re.sub(r"\s", "", digits).replace(",", "."))
+        numbers |= {value / 100, round(1 + value / 100, 6)} if percent else {value}
+    return sorted(numbers)
 
 
 def _complete(
@@ -224,14 +251,15 @@ def _study(
             categories[name] = tuple(sorted(v for v, n in counts.items() if n >= enough))
 
     assumptions = Assumptions(documents, shapes, types, categories, ranges, always)
-    worst = [
-        f"worst({left}[].{field}, {right}[].{field}, {key})"
+    by_line = [
+        f"{side}({left}[].{field}, {right}[].{field}, {key})"
+        for side in ("highest", "lowest")
         for left, right, key in joins
         for field in tables[left]
         if field in tables[right] and field != key
     ]
     distinct = _without_multiples(cases, numbers)
-    features = [*distinct, *worst, *_comparable(cases, distinct)]
+    features = [*distinct, *by_line, *_comparable(cases, distinct)]
     flags = {f"equal({left}, {right})": (True, False) for left, right in sometimes}
     return assumptions, features, {**categories, **flags}
 
