@@ -1,0 +1,58 @@
+"""Change detectors fed by audits.
+
+`EDetector` is a Shiryaev-Roberts e-detector (Shin, Ramdas, Rinaldo, arXiv 2203.03532).
+For non-negative observations Z_t whose conditional mean is at most `bound`, each factor
+1 + bet * (Z_t - bound) has conditional mean at most 1. Summing the products started at
+every past time gives a statistic M with E[M_t] <= t, so stopping at M >= `run_length`
+makes the expected time to a false alarm at least `run_length` observations.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+
+import numpy as np
+
+
+class EDetector:
+    def __init__(
+        self,
+        bound: float,
+        run_length: float,
+        multiples: tuple[float, ...] = (1.5, 2, 3, 5, 10),
+    ):
+        if not 0 < bound < 1:
+            raise ValueError("bound must be in (0, 1)")
+        if run_length <= 1:
+            raise ValueError("run_length must exceed 1")
+        targets = np.array([m * bound for m in multiples if m * bound < 1])
+        if targets.size == 0:
+            raise ValueError("no alternative above the bound")
+        self.bound = bound
+        self.run_length = run_length
+        self._bets = (targets - bound) / (bound * (1 - bound))
+        self._state = np.zeros(targets.size)
+
+    @property
+    def value(self) -> float:
+        return float(self._state.mean())
+
+    def update(self, observation: float) -> bool:
+        """Feed one observation; True means the alarm is raised."""
+        if observation < 0:
+            raise ValueError("observations must be non-negative")
+        self._state = (self._state + 1) * (1 + self._bets * (observation - self.bound))
+        return self.value >= self.run_length
+
+
+class WindowDetector:
+    """The usual baseline: alarm when the last audits disagree too often."""
+
+    def __init__(self, size: int = 50, limit: float = 0.10):
+        self.limit = limit
+        self._last: deque[float] = deque(maxlen=size)
+
+    def update(self, observation: float) -> bool:
+        self._last.append(observation)
+        full = len(self._last) == self._last.maxlen
+        return full and sum(self._last) / len(self._last) > self.limit
