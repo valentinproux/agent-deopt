@@ -11,6 +11,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from demo.api import review
 from demo.api.engine import State
 from demo.api.sessions import Sessions
 from demo.api.simulation import Simulation
@@ -84,6 +85,7 @@ class Snapshot(BaseModel):
 
 
 app = FastAPI(title="agent-deopt demo", description="Simulation on synthetic invoices.")
+app.include_router(review.router)
 sessions = Sessions()
 
 
