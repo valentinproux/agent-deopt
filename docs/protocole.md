@@ -243,3 +243,21 @@ Prédictions, par rapport à `audit` sans parade :
 - **R3** : `resume_audit` la réduit d'au moins 70 % dans les deux cas.
 - **R4** : quand la règle ne change pas (`reworded`), `fresh_test` coûte moins de 50 appels de plus par flux,
   `resume_audit` au plus 250.
+
+---
+
+## Amendement 5 (31 décembre 2026, après 1d, avant toute mesure de cet amendement)
+
+**Motif.** D2 est rejetée : avec la tolérance `qualifiée`, jusqu'à la moitié des flux stables ont une fausse alarme
+quand on audite 20 % des factures. La garantie n'est pas en cause : un flux compte alors 2 400 audits pour une durée
+moyenne visée de 1 000, et P(fausse alarme en m audits) ≤ m / A ne dit rien quand m dépasse A.
+
+**Proposition à tester** (`horizon`) : tolérance `qualifiée`, et A = audits attendus sur l'horizon / 10 %, soit 6 000
+à 5 % d'audits et 24 000 à 20 %. Tant que le désaccord reste sous la tolérance, la probabilité de fausse alarme sur
+l'horizon est alors d'au plus 10 %. La tolérance n'est elle-même correcte qu'avec une confiance de 95 %.
+Graines 4100 à 4199 sur `stable`, 4100 à 4139 sur `oral` et `exemption` ; erreurs de la référence à 1 et 5 % ;
+comparaison à `qualifiée` avec A = 1 000.
+
+- **X1** : au plus 10 % de flux `stable` avec fausse alarme dans les quatre cases.
+- **X2** : à 1 % d'erreurs et 5 % d'audits, le prix est d'au plus 10 points de réduction sur `oral`, mais de plus de
+  10 points sur `exemption`.
