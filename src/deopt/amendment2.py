@@ -63,14 +63,15 @@ def play_1d(scenario: str, error: float, seed: int) -> list[dict]:
 
 def play_policies(scenario: str, policies: tuple[Policy, ...], seed: int) -> list[dict]:
     s = prepare(scenario, seed)
-    second = CHANGE + SECOND_CHANGE.get(scenario, len(s.stream.truth))
     rows = []
     for policy in policies:
         out = run(s.stream, s.reference, s.program, policy, s.history.euros, seed, BASE)
         alarms = [i for i, _ in out.alarms]
         row = {"scenario": scenario, "policy": policy.name, "seed": seed}
-        row["alarm_between"] = any(CHANGE <= i < second for i in alarms)
-        row["alarm_after_second"] = any(i >= second for i in alarms)
+        if scenario in SECOND_CHANGE:
+            second = CHANGE + SECOND_CHANGE[scenario]
+            row["alarm_between"] = float(any(CHANGE <= i < second for i in alarms))
+            row["alarm_after_second"] = float(any(i >= second for i in alarms))
         rows.append(row | measure(s.stream, out))
     return rows
 
@@ -263,25 +264,42 @@ def summarise(runs: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     return table
 
 
+STUDIES = {
+    "1d": (
+        play_1d,
+        list(product(("stable", "oral", "exemption"), ERRORS, range(2_000, 2_040))),
+        ["scenario", "reference_error", "audit_rate", "policy"],
+        predictions_1d,
+    ),
+    "1e": (
+        play_policies,
+        list(
+            product(("reworded", "announced", "announced_late"), [RESPONSES], range(2_100, 2_200))
+        ),
+        ["scenario", "policy"],
+        predictions_1e,
+    ),
+    "1f": (
+        play_policies,
+        list(product(("gradual", "double", "double_close"), [REBUILDS], range(2_200, 2_300))),
+        ["scenario", "policy"],
+        predictions_1f,
+    ),
+}
+
+
+def report(name: str, runs: pd.DataFrame) -> pd.DataFrame:
+    """Write the summary and the verdicts of one study; return the verdicts."""
+    _, _, keys, evaluate = STUDIES[name]
+    summarise(runs, keys).to_csv(OUT / f"study{name}_summary.csv", index=False, float_format="%.6g")
+    verdicts = pd.DataFrame(evaluate(runs))
+    verdicts.to_csv(OUT / f"study{name}_predictions.csv", index=False, float_format="%.6g")
+    return verdicts
+
+
 def main() -> None:
-    grid = list(product(("stable", "oral", "exemption"), ERRORS, range(2_000, 2_040)))
-    e = list(product(("reworded", "announced", "announced_late"), [RESPONSES], range(2_100, 2_200)))
-    f = list(product(("gradual", "double", "double_close"), [REBUILDS], range(2_200, 2_300)))
-    cells = ["scenario", "reference_error", "audit_rate", "policy"]
-    studies = (
-        ("1d", play_1d, grid, cells, predictions_1d),
-        ("1e", play_policies, e, ["scenario", "policy"], predictions_1e),
-        ("1f", play_policies, f, ["scenario", "policy"], predictions_1f),
-    )
-    verdicts = []
-    for name, play, jobs, keys, evaluate in studies:
-        runs = play_all(play, jobs)
-        table = summarise(runs, keys)
-        table.to_csv(OUT / f"study{name}_summary.csv", index=False, float_format="%.6g")
-        verdicts += evaluate(runs)
-    table = pd.DataFrame(verdicts)
-    table.to_csv(OUT / "amendment2_predictions.csv", index=False, float_format="%.6g")
-    print(table.to_string(index=False, float_format="%.4g"))
+    for name, (play, jobs, _, _) in STUDIES.items():
+        print(report(name, play_all(play, jobs)).to_string(index=False, float_format="%.4g"), "\n")
 
 
 if __name__ == "__main__":
