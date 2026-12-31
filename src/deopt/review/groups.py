@@ -46,7 +46,7 @@ class Description:
         if self.within:
             name, low, high = self.within
             traits.append(f"{name} between {low:,.10g} and {high:,.10g}")
-        return ", ".join(traits) or "no trait in common"
+        return ", ".join(traits) or "all kinds of invoices"
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,10 @@ class Pattern:
 
 
 def explain(readings: Sequence[Reading], smallest: int = 2) -> list[Pattern]:
-    """Describe the disagreements, one group after the other, until too few are left."""
+    """Describe the disagreements, one group after the other, until too few are left.
+
+    A description that fits as many agreements as disagreements explains nothing: it is dropped.
+    """
     disagreements = [r for r in readings if r.program != r.person]
     left, patterns = disagreements, []
     while left:
@@ -79,6 +82,10 @@ def explain(readings: Sequence[Reading], smallest: int = 2) -> list[Pattern]:
         agreed = [r for r in readings if r.program == r.person == program]
         best = max(_descriptions(group), key=_quality(group, agreed, smallest))
         covered = tuple(r.case_id for r in group if best.fits(r))
+        fitting = sum(best.fits(r) for r in agreed)
+        if len(covered) <= fitting:
+            left = [r for r in left if r not in group]
+            continue
         patterns.append(
             Pattern(
                 program=program,
@@ -86,7 +93,7 @@ def explain(readings: Sequence[Reading], smallest: int = 2) -> list[Pattern]:
                 description=best,
                 covered=covered,
                 total=len(disagreements),
-                fitting_agreements=sum(best.fits(r) for r in agreed),
+                fitting_agreements=fitting,
                 agreements=len(agreed),
                 closest_below=_closest_below(best, agreed),
             )

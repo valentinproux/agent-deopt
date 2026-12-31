@@ -45,3 +45,11 @@ def test_isolated_slips_are_not_explained():
     assert explain([]) == []
     slips = [reading(1, "pay", "hold", "goods", 10), reading(2, "hold", "pay", "goods", 10)]
     assert explain(slips) == []
+
+
+def test_a_description_that_fits_the_agreements_too_is_dropped():
+    agreed = [reading(i, "hold", "hold", "goods", 100 * i) for i in range(1, 30)]
+    agreed += [reading(30, "pay", "pay", "goods", 90)]
+    slips = [reading(40 + i, "hold", "pay", "goods", 1_010 + 700 * i) for i in range(2)]
+    travel = [reading(50 + i, "pay", "manager", "travel", 90) for i in range(2)]
+    assert [str(p.description) for p in explain(agreed + slips + travel)] == ["travel"]
