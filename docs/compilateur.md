@@ -75,26 +75,27 @@ parenthèses, la pire graine.
 
 `tests/compiler/measure_erp.py`, 3 graines. Les traces recopient la vérité avec 1 % d'erreurs : ce n'est pas un
 vrai agent. Apprentissage sur les tournures `train`, mesure sur 1 500 factures `test` par graine. « Près d'un seuil » :
-à 20 € ou un demi-point d'une limite qui s'applique au dossier (445 dossiers en tout).
+à 20 € ou un demi-point d'une limite qui s'applique au dossier (428 dossiers en tout). Mesures refaites sur la
+version 3 de l'environnement, la version gelée.
 
 | Traces | Classifieur | Justesse | Laissé | Près d'un seuil | Laissé |
 |---|---|---|---|---|---|
-| 300 | parfait | 91,0 % (89,9) | 6,9 % | 77,4 % (72,9) | 11,9 % |
-| 1 000 | parfait | 98,4 % (98,3) | 3,3 % | 95,9 % (94,6) | 7,3 % |
-| 1 000 | parfait, sans les nombres du document | 97,6 % (97,3) | 3,3 % | 90,8 % (88,4) | 6,5 % |
-| 3 000 | parfait | 99,4 % (99,2) | 1,9 % | 98,3 % (97,1) | 4,3 % |
-| 3 000 | parfait, sans les nombres du document | 99,3 % (99,0) | 1,9 % | 97,6 % (95,0) | 5,0 % |
-| 1 000 | mots-clés | 85,7 % (82,6) | 28,1 % | 76,1 % (68,4) | 34,4 % |
-| 1 000 | aucun | 87,8 % (86,7) | 30,1 % | 78,0 % (73,2) | 28,7 % |
-| 3 000 | mots-clés | 91,8 % (91,7) | 34,5 % | 90,3 % (89,2) | 37,3 % |
-| 3 000 | aucun | 92,4 % (91,9) | 35,3 % | 91,0 % (89,2) | 37,8 % |
+| 300 | parfait | 90,3 % (88,1) | 17,6 % | 75,2 % (58,9) | 19,4 % |
+| 1 000 | parfait | 97,3 % (97,0) | 2,6 % | 93,3 % (92,3) | 6,6 % |
+| 1 000 | parfait, sans les nombres du document | 96,9 % (96,3) | 2,8 % | 88,9 % (84,6) | 6,8 % |
+| 3 000 | parfait | 99,3 % (99,2) | 0,6 % | 96,2 % (95,1) | 0,9 % |
+| 3 000 | parfait, sans les nombres du document | 99,2 % (98,9) | 0,5 % | 96,0 % (95,1) | 0,9 % |
+| 1 000 | mots-clés | 87,1 % (85,3) | 36,4 % | 79,5 % (74,0) | 40,6 % |
+| 1 000 | aucun | 86,8 % (84,4) | 35,1 % | 80,3 % (74,0) | 38,2 % |
+| 3 000 | mots-clés | 90,6 % (89,2) | 39,2 % | 85,1 % (80,9) | 39,3 % |
+| 3 000 | aucun | 90,9 % (89,6) | 39,4 % | 85,2 % (81,7) | 38,8 % |
 
 - **Sans comprendre le texte, le programme n'a rien de mieux que le plancher.** Forcé de tout décider
-  (`--forced`, 1 000 traces), il atteint 78,4 % sans texte et 77,9 % avec les mots-clés. La table sur les champs de
-  [`environnement.md`](environnement.md) fait 78,3 %. Son seul mérite est de rendre un tiers des dossiers.
-- **Les erreurs se concentrent près des seuils.** Les nombres du document y aident avec 1 000 traces (+5 points), peu avec
-  3 000, et pas avec 300 (77,1 % sans eux) : les règles elles-mêmes manquent alors.
-- **Il faut environ 1 000 traces** pour dépasser 98 %, et 3 000 pour 99 %.
+  (`--forced`, 1 000 traces), il atteint 75,8 % sans texte et 75,9 % avec les mots-clés. La table sur les champs de
+  [`environnement.md`](environnement.md) fait 77,2 %. Son seul mérite est de rendre plus d'un tiers des dossiers.
+- **Les erreurs se concentrent près des seuils.** Les nombres du document y aident avec 1 000 traces (+4 points), pas
+  avec 3 000 ni avec 300 : les règles elles-mêmes manquent alors.
+- **Il faut environ 1 000 traces** pour atteindre 97 %, et 3 000 pour 99 %.
 - Le classifieur parfait est une borne haute. Avec un vrai modèle, ses erreurs s'ajouteront.
 
 ### Entreprise factice, règle plus simple
@@ -125,7 +126,7 @@ Sans décision fausse, l'écart est de moins d'un point à partir de 100 traces,
   Les étiquettes sont choisies par une personne, pas découvertes.
 - **Les nombres du document sont repris sans être compris.** Une expression régulière les extrait, et 5 000 peut
   s'accrocher à une règle qui ne le concerne pas si les traces ne le contredisent pas.
-- **Les règles sont longues** : 24 à 33 pour 1 000 factures, jusqu'à 97 pour 3 000. Chacune se lit, l'ensemble moins.
+- **Les règles sont longues** : 21 à 23 pour 1 000 factures, 29 à 32 pour 3 000. Chacune se lit, l'ensemble moins.
 - Réglages (5 exemples, 80 %, 95 %, 5 %) choisis à la main. La méthode a été mise au point sur d'autres graines
   du même environnement : elle lui est sans doute un peu ajustée.
 

@@ -82,6 +82,8 @@ src/deopt/amendment1.py   detectors at equal false-alarm budget
 src/deopt/erp/            synthetic company: tools, written policy, changes, ground truth
 src/deopt/llm/            model access: local or API, cache, spending cap
 src/deopt/agent/          tool-calling reference agent and its traces
+src/deopt/compiler/       tool-call traces turned into readable rules, with explicit assumptions
+src/deopt/review/         blind human review of a few decisions a day
 src/deopt/study2/         is a real model good enough to be the reference? One command
 kaggle/                   the same test on a free GPU, not run yet
 demo/                     live demo, FastAPI and React
