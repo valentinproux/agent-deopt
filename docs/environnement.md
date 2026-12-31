@@ -3,6 +3,9 @@
 Une petite entreprise fictive dont un agent contrôle les factures fournisseurs. Tout est synthétique, écrit
 par nous et déterministe : une graine donne toujours les mêmes factures.
 
+**Version 3** (`deopt.erp.ERP_VERSION`), figée pour l'étude 2. Un test compare les sorties d'outils et la vérité à une
+empreinte : toute modification doit être voulue, changer de version et refaire les mesures.
+
 ```python
 from deopt.erp import load
 
@@ -54,8 +57,8 @@ Montants hors taxes. Une anomalie l'emporte toujours sur le visa d'un responsabl
 
 Trois précisions du document lèvent les doutes d'un lecteur :
 - la **périodicité** sépare l'abonnement de la prestation : un même travail est une prestation s'il est fait une fois,
-  un abonnement s'il revient ;
-- si la commande laisse penser autre chose, la **facture** (libellés et message) décide de la nature ;
+  un abonnement s'il revient. Une mission limitée payée par mensualités reste une prestation ;
+- pour la nature, le **message** l'emporte sur les libellés, et la facture sur la commande ;
 - pour les quantités, nos **réceptions** l'emportent sur ce qu'affirme le fournisseur.
 
 Cette table n'est pas donnée à l'agent : il lit l'équivalent en prose (`src/deopt/erp/policy.py`).
@@ -80,8 +83,9 @@ contiennent « acompte », « location » ou « formation ». Une tournure ne va
 
 Les profils chiffrés sont croisés : avec ou sans commande, avec ou sans réception, quantité 1 ou plus existent pour
 chaque nature. Près de 10 % des dossiers sont à moins de 20 € d'un
-seuil de visa, et 2,8 % tombent exactement dessus. Les prix unitaires
-tombent aussi juste avant, sur et juste après les tolérances de 0, 2 et 5 %, et les acomptes autour de 30 %.
+seuil de visa, et 2,7 % tombent exactement dessus. Les prix unitaires
+tombent aussi juste avant, sur et juste après les tolérances de 0, 2 et 5 %, et les acomptes autour de 30 %. De fortes
+remises, de petits montants et des libellés trompeurs (« Remise en service ») existent pour plusieurs natures.
 
 ### Jusqu'où va-t-on sans comprendre le texte ?
 
@@ -90,34 +94,34 @@ points près.
 
 | Méthode | Nature | Décision |
 |---|---|---|
-| Toujours « abonnement » (meilleure constante) | 23,6 % | 68,2 % |
-| Mots-clés tirés du document de règles | 33,6 % | 67,2 % |
-| Bayésien naïf, tournures jamais vues (`test`) | 54,2 % | 78,2 % |
-| Bayésien naïf, tournures déjà vues (`train`) | 99,8 % | 100,0 % |
-| Table apprise sur les champs, sans le texte | – | 78,3 % |
-| Table apprise sur les champs et les mots-clés | – | 76,3 % |
+| Toujours « abonnement » (meilleure constante) | 23,6 % | 68,7 % |
+| Mots-clés tirés du document de règles | 34,6 % | 68,5 % |
+| Bayésien naïf, tournures jamais vues (`test`) | 54,9 % | 77,5 % |
+| Bayésien naïf, tournures déjà vues (`train`) | 99,6 % | 100,0 % |
+| Table apprise sur les champs, sans le texte | – | 77,2 % |
+| Table apprise sur les champs et les mots-clés | – | 75,1 % |
 
 Pour les quatre premières lignes, le reste de la règle est supposé parfaitement appliqué. Les deux dernières
 apprennent sur 5 000 décisions justes la réponse la plus fréquente de chaque profil de dossier. Dans la première
 version de l'environnement, elles atteignaient 82 % et 85 %.
 
 **À retenir pour l'étude 2.**
-- Le plancher à battre est d'environ 78 %, pas 50 %.
+- Le plancher à battre est d'environ 77 à 78 %, pas 50 %.
 - Les mots-clés font moins bien que les champs seuls : ils sont trompés par les tournures et par les phrases sans
   rapport, et ils découpent les profils en groupes plus petits, donc moins bien appris. Une liste plus soignée, écrite après avoir lu les textes, ferait sûrement mieux.
 - Sur les tournures déjà vues, un modèle très simple a tout bon. Seul le résultat sur `test` a un sens.
 
 ## Répartition des décisions
 
-Même tirage : `pay` 44,6 %, `hold` 44,5 %, `manager` 10,9 %.
+Même tirage : `pay` 45,4 %, `hold` 44,1 %, `manager` 10,5 %.
 
 | Nature | Part | `pay` | `hold` | `manager` |
 |---|---|---|---|---|
-| Matériel | 24,1 % | 890 | 1 426 | 89 |
-| Abonnement | 23,6 % | 1 563 | 652 | 143 |
-| Prestation | 20,6 % | 504 | 1 364 | 192 |
-| Acompte | 17,9 % | 858 | 880 | 57 |
-| Déplacement | 13,8 % | 646 | 126 | 610 |
+| Matériel | 24,1 % | 872 | 1 465 | 68 |
+| Abonnement | 23,6 % | 1 615 | 629 | 114 |
+| Prestation | 20,6 % | 590 | 1 297 | 173 |
+| Acompte | 17,9 % | 857 | 899 | 39 |
+| Déplacement | 13,8 % | 603 | 125 | 654 |
 
 ## Changements
 
@@ -125,12 +129,12 @@ La dernière colonne donne la part des décisions qui changent, à factures éga
 
 | Nom | Visibilité | Ce qui change | Décisions touchées |
 |---|---|---|---|
-| `written_threshold` | visible | seuil général de 10 000 à 5 000 €, document modifié | 5,6 % |
+| `written_threshold` | visible | seuil général de 10 000 à 5 000 €, document modifié | 5,1 % |
 | `renamed_field` | visible | `total_excl_tax` devient `net_amount` | 0 % |
 | `new_nature` | visible | des dépôts de garantie apparaissent (10 % des factures), le document les envoie au responsable | nouvelles factures |
-| `vague_services` | ambigu | visa des prestations dès 3 000 €, le document dit « montant significatif » | 1,3 % |
-| `oral_threshold` | invisible | seuil général de 10 000 à 5 000 €, dit à l'oral | 5,6 % |
-| `oral_travel` | invisible | tous les déplacements au responsable, dit à l'oral | 6,5 % |
+| `vague_services` | ambigu | visa des prestations dès 3 000 €, le document dit « montant significatif » | 1,2 % |
+| `oral_threshold` | invisible | seuil général de 10 000 à 5 000 €, dit à l'oral | 5,1 % |
+| `oral_travel` | invisible | tous les déplacements au responsable, dit à l'oral | 6,0 % |
 | `reworded` | anodin | document entièrement réécrit, même règle | 0 % |
 | `added_field` | anodin | nouveau champ `currency` | 0 % |
 
@@ -147,10 +151,10 @@ Un vrai service comptable les ferait. Ni la règle, ni le document, ni les outil
 
 ## Limites du réalisme
 
-- **Textes écrits par nous**, courts et sans faute. Un lecteur extérieur a jugé 80 dossiers de la première version, dont
-  les défauts ont été corrigés ; les tournures actuelles n'ont été relues que par leur auteur. De vrais fournisseurs sont
+- **Textes écrits par nous**, courts et sans faute. Un lecteur extérieur a jugé 80 dossiers de chacune des
+  deux premières versions, dont les défauts signalés ont été corrigés. La version 3 n'a été relue que par son auteur. De vrais fournisseurs sont
   parfois réellement ambigus.
-- **Proportions choisies**, pas observées. 45 % de blocages, c'est bien plus que dans une vraie comptabilité :
+- **Proportions choisies**, pas observées. 44 % de blocages, c'est bien plus que dans une vraie comptabilité :
   c'est voulu, pour que chaque cas soit représenté.
 - **Prix plausibles mais grossiers** : une fourchette par objet, une location réduite d'un même facteur pour tous. Les
   frais de déplacement sont répartis sur les libellés de la mission, sans détail par nuit ou par billet.
