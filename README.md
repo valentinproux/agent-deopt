@@ -17,6 +17,12 @@ system records it.*
 > **Status: early research prototype.** Study 1 is a simulation on synthetic invoices, with no language
 > model in the loop. It tests the monitoring, not a model. Study 2 will use real agents.
 
+## See it run
+
+[![Demo: the same invoices, with and without monitoring](docs/images/demo.png)](docs/demo.md)
+
+Change a rule while it runs and watch both sides. Two commands to start it: [docs/demo.md](docs/demo.md) (in French).
+
 ## Three layers of defence
 
 | Layer | Sees | Cost |
@@ -66,6 +72,10 @@ src/deopt/monitor.py      e-detector, segmented e-detector, CUSUM, sliding windo
 src/deopt/runtime.py      fallback, rebuild, requalification
 src/deopt/experiment.py   study 1
 src/deopt/amendment1.py   detectors at equal false-alarm budget
+src/deopt/erp/            synthetic company: tools, written policy, changes, ground truth
+src/deopt/llm/            model access: local or API, cache, spending cap
+src/deopt/agent/          tool-calling reference agent and its traces
+demo/                     live demo, FastAPI and React
 ```
 
 ## Limits
