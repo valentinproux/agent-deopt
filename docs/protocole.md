@@ -55,3 +55,23 @@ Données synthétiques écrites par nous : la proportion de dérives invisibles 
 donc les résultats sont donnés par scénario, jamais en moyenne globale. L'agent de référence est supposé
 connaître la nouvelle règle, ce qui est l'hypothèse la plus forte : pour une consigne orale, seul un humain
 la connaît. L'audit doit alors être lu comme une vérification humaine.
+
+---
+
+## Amendement 1 (31 décembre 2026, après l'étude 1, avant les mesures 1b et 1c)
+
+**Motif.** Dans l'étude 1, la fenêtre glissante bat l'e-detector. Ces analyses sont exploratoires.
+
+**1b, statistique seule.** Suites de Bernoulli. Trois détecteurs : fenêtre de 50, CUSUM de Bernoulli réglé
+pour 10 %, e-detector. Chacun est calibré par simulation pour la même durée moyenne avant fausse alarme
+(1 000 audits) à 2 % de désaccords. On compare le délai moyen à 5, 8, 15 et 30 %.
+*Prédiction* : à calibrage égal, l'e-detector est proche du CUSUM et l'écart avec la fenêtre se réduit fortement.
+
+**1c, segments.** `exemption` touche 10 % des factures : le signal est dilué. Un e-detector par catégorie de
+fournisseur, dont on prend la moyenne, garde la même garantie (une moyenne d'e-detectors en est un).
+Politique ajoutée : `segments`. Graines nouvelles : 1000 à 1039. Réglages identiques pour `audit` et
+`segments` : tolérance 2 %, 1 000 audits.
+*Prédiction* : `segments` réduit la perte de plus de 70 % sur `exemption` et perd moins de 5 points sur `oral`.
+
+**Lecture.** Si la fenêtre reste devant `segments`, on garde la fenêtre dans le produit et on présente
+l'e-detector comme une option pour qui a besoin d'une garantie.
