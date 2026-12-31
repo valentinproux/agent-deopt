@@ -9,7 +9,7 @@ confident, cheap, wrong answers.
 `agent-deopt` borrows an idea from JIT compilers, *deoptimization*: run the fast path while its
 assumptions hold, fall back to the slow path (a large model or a person) when they break, then rebuild.
 
-![Euros wrongly paid when a rule changes without notice](results/silent_change.png)
+![Euros wrongly paid when a rule changes without leaving a trace](results/silent_change.png)
 
 *Simulation, mean of 40 streams. An approval threshold drops from €10,000 to €5,000 and no document or
 system records it.*
@@ -25,8 +25,9 @@ system records it.*
 | **Probe** | the written rule has changed | free |
 | **Audits** | the decision is no longer right, even if nothing visible moved | 5% of decisions re-checked |
 
-Audits feed an [e-detector](https://arxiv.org/abs/2203.03532): the alarm threshold comes with a bound on
-false alarms, without assuming how disagreements are distributed.
+Audits feed an [e-detector](https://arxiv.org/abs/2203.03532). Its threshold guarantees a minimum *average*
+number of audits between false alarms, whatever the distribution of disagreements. It does not promise
+that a given run has none.
 
 ## What study 1 shows
 
@@ -41,6 +42,12 @@ false alarms, without assuming how disagreements are distributed.
 Protocol, written before the results: [docs/protocole.md](docs/protocole.md) · Results:
 [docs/resultats-etude-1.md](docs/resultats-etude-1.md) · Related work:
 [docs/etat-de-lart.md](docs/etat-de-lart.md) (in French)
+
+## What is not new
+
+Compiling agents, guarding compiled artifacts and monitoring risk under a label budget are all published
+work, [reviewed here](docs/etat-de-lart.md). This project puts them together on one business process and
+measures, in euros, where the combination helps and where it fails.
 
 ## Run it
 
