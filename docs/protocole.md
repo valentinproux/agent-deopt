@@ -148,3 +148,49 @@ ne garde que la moitié la plus récente des traces collectées (400 au minimum)
 - **F3** : sur `double`, `audit` donne l'alarme entre les deux changements dans au moins 95 % des flux et après le
   second dans au moins 80 %, avec une réduction totale d'au moins 80 %.
 - **F4** : sur `double_close`, `audit` réduit d'au moins 75 %, et `audit_recent` appelle moins la référence.
+
+---
+
+## Amendement 3 (31 décembre 2026, avant tout code et toute mesure de 1g)
+
+**Motif.** « When to Retrain » (arXiv 2608.19488, simulation, à budgets de réentraînement fixés) trouve qu'un
+calendrier fixe bat les déclencheurs après une dérive brusque ou progressive. Il manque donc une comparaison :
+et si l'on reconstruisait simplement à dates fixes, sans auditer ?
+
+Graines 3000 à 3039, flux de 12 000 factures, changement à la 2 000e, 4 000e ou 8 000e. Scénarios `stable`,
+`oral`, `exemption`. Réglages de l'amendement 1 pour tous. Intervalles et verdicts : règles de l'amendement 2.
+Mesure : montant payé contre la règle sur **tout** le flux (un calendrier peut aussi abîmer un programme avant le
+changement), et réduction par rapport à `compiled`. Moyenne des trois moments, puis détail par moment.
+
+**1. Calendrier** (`every_1000`, `every_2000`, `every_3000`, `every_6000`). Toutes les N factures, la référence
+traite R factures, dont le programme suivant est appris, puis déployé sans test : un calendrier n'a pas d'alarme à
+lever. R est choisi flux par flux pour que le total d'appels égale celui de `audit` sur ce même flux (sans jamais
+dépasser N). La date de la première reconstruction est tirée au hasard dans [0, N), par graine, sinon le résultat
+dépendrait de l'alignement entre calendrier et changement.
+
+- **G1** : sur `oral`, `audit` paie moins contre la règle que chacun des quatre calendriers.
+- **G2** : sur `exemption`, plus lente à détecter, le meilleur calendrier (choisi après coup, ce qui l'avantage)
+  arrive à moins de 10 points de réduction de `audit`, ou le dépasse.
+- **G3** : sur `stable`, le taux d'erreur de `every_2000` est au moins le double de celui de `audit`, parce qu'il
+  remplace un bon programme par un programme appris sur peu de traces.
+
+**2. Cinq désaccords semblables** (`five_alike`). Audit uniforme à 5 %, reconstruction dès que cinq audits depuis
+la dernière reconstruction montrent le même désaccord (même décision du programme, même décision de la référence).
+C'est la règle qu'écrirait un ingénieur sans statistique.
+
+- **G4** : sur `exemption`, elle paie moins contre la règle que `audit` ; mais sur `stable`, au moins 10 % des flux
+  ont une fausse alarme.
+
+**3. Audit mixte** (`mixed`). Même budget moyen, moitié uniforme, moitié au montant : la probabilité d'audit
+p est la moyenne des deux probabilités. Deux e-detectors, tous deux avancés d'un pas à **chaque facture** (zéro si
+elle n'est pas auditée) : l'un reçoit 0,05 × désaccord / p, l'autre 0,05 × montant relatif × désaccord / p. Si la
+part de désaccords, en factures et en euros, reste sous la tolérance, chaque observation a une espérance
+conditionnelle d'au plus 0,05 × tolérance. Les deux horloges sont la même, donc E[M_t] ≤ t pour chacun et pour leur
+moyenne : le seuil 1 000 / 0,05 factures garde la même durée moyenne avant fausse alarme. Rappel : cela borne une
+durée moyenne ; par flux, on sait seulement P(fausse alarme en m audits) ≤ m / 1 000.
+
+Critère : réduction dans le pire des deux scénarios, `oral` ou `exemption`.
+- **G5** : `mixed` dépasse `audit_eur` d'au moins 10 points dans le pire scénario, mais ne dépasse pas `audit`.
+
+**Lecture.** Si un calendrier fait aussi bien que `audit` dans le pire scénario, l'audit ne se justifie que par
+l'alarme et la trace qu'il laisse, et le document de résultats le dira.
