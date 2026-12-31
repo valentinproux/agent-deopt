@@ -1,0 +1,18 @@
+prediction,quantity,estimate,low,high,expected,verdict
+S1,"reduction gained by segments, oral",-0.0336222,-0.0448865,-0.0228574,> -0.05,confirmed
+S1,"reduction gained by segments, exemption",0.041836,0.0213562,0.0654955,> 0,confirmed
+W1,"window over e-detector delay, rate 0.15",1.05819,1.0399,1.07656,> 0.85,confirmed
+W1,"window over e-detector delay, rate 0.15",1.05819,1.0399,1.07656,< 1.15,confirmed
+W1,"window over e-detector delay, rate 0.3",1.14521,1.12396,1.16838,> 0.85,confirmed
+W1,"window over e-detector delay, rate 0.3",1.14521,1.12396,1.16838,< 1.15,undecided
+T1,"reduction at 9,000, chosen_after",0.219639,0.143516,0.298562,< 0.4,confirmed
+T1,"reduction at 9,000, written_before",0.0373658,0.0257351,0.0469011,< 0.1,confirmed
+T2,"reduction at horizon 1,000, chosen_after",0.452325,0.36525,0.540714,< 0.7,confirmed
+T2,"reduction at horizon 8,000, chosen_after",0.922059,0.907679,0.935901,> 0.85,confirmed
+R1,"error of the first rebuilt program, change at 360",0.0646437,0.0478798,0.081888,> 0.05,undecided
+R2,"exposure cut, fresh_test, change at 360",0.0091617,-0.0980365,0.10559,> 0.5,rejected
+R2,"exposure cut, fresh_test, change at 390",-0.00558778,-0.085407,0.0685771,< 0.25,confirmed
+R3,"exposure cut, resume_audit, change at 360",0.662423,0.535538,0.775164,> 0.7,undecided
+R3,"exposure cut, resume_audit, change at 390",0.862194,0.790232,0.91379,> 0.7,confirmed
+R4,"extra calls, no rule change, fresh_test",0,0,0,< 50,confirmed
+R4,"extra calls, no rule change, resume_audit",219.1,189.35,258.45,< 250,undecided

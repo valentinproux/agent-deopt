@@ -1,0 +1,10 @@
+scenario,policy,euros_wrongly_paid,error_rate,reference_share,early_alarm,alarm_after,delay,alarms
+stable,compiled,16800.3,0.000478125,0,0,0,,0
+stable,audit,37014.8,0.00112188,0.0525083,0.05,0,,0.05
+stable,segments,32217.4,0.00107187,0.0508854,0,0,,0
+oral,compiled,7.84623e+06,0.140806,0,0,0,,0
+oral,audit,611540,0.0142437,0.0877167,0.05,1,602.725,1.1
+oral,segments,875347,0.0184094,0.0868458,0,1,893.425,1.075
+exemption,compiled,1.83096e+06,0.0788406,0,0,0,,0
+exemption,audit,329084,0.0138156,0.0852292,0.05,1,1187.72,1.05
+exemption,segments,252484,0.0105156,0.0843104,0,1,818.575,1.025

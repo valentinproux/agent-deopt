@@ -11,4 +11,5 @@ results:
 	uv run python -m deopt.amendment1
 	uv run python -m deopt.amendment2
 	uv run python -m deopt.amendment3
+	uv run python -m deopt.amendment4
 	uv run python -m deopt.figures
