@@ -154,24 +154,24 @@ def main() -> None:
 
     print("Justesse sur la nature, puis sur la décision :")
 
-    def line(title: str, subset: list[str], guesses: list[str]) -> None:
-        nature, decision = score(company, subset, guesses)
+    def line(title: str, source: Company, guesses: list[str]) -> None:
+        nature, decision = score(source, list(source.case_ids), guesses)
         print(f"  {title} : {nature:.1%}, {decision:.1%}")
 
     for nature in NATURES:
-        line(f"toujours {nature}", cases, [nature] * len(cases))
-    line("mots-clés", cases, [keyword_nature(text_of(company, case)) for case in cases])
+        line(f"toujours {nature}", company, [nature] * len(cases))
+    line("mots-clés", company, [keyword_nature(text_of(company, case)) for case in cases])
 
-    def learn(train: list[str], test: list[str]) -> list[str]:
-        labelled = [(text_of(company, case), company.truth[case].nature) for case in train]
-        return naive_bayes(labelled, [text_of(company, case) for case in test])
+    def labelled(source: Company) -> list[tuple[str, str]]:
+        return [(text_of(source, case), source.truth[case].nature) for case in source.case_ids]
+
+    train = labelled(load(options.seed, options.n, wordings="train"))
+    for title, split in (("déjà vues", "train"), ("jamais vues", "test")):
+        fresh = load(options.seed + 1, options.n, wordings=split)
+        guesses = naive_bayes(train, [text for text, _ in labelled(fresh)])
+        line(f"bayésien naïf, tournures {title}", fresh, guesses)
 
     half = len(cases) // 2
-    line("bayésien naïf, tournures connues", cases[half:], learn(cases[:half], cases[half:]))
-    even = [case for case in cases if company.wordings[case] % 2 == 0]
-    odd = [case for case in cases if company.wordings[case] % 2 == 1]
-    line("bayésien naïf, tournures jamais vues", even + odd, learn(odd, even) + learn(even, odd))
-
     actions = [company.truth[case].decision.action for case in cases[half:]]
     for title, keywords in (("champs seuls", False), ("champs et mots-clés", True)):
         guesses = usual_decision(company, cases[:half], cases[half:], keywords)
