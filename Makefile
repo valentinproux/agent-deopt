@@ -9,4 +9,5 @@ test:
 results:
 	uv run deopt --seeds 40 --out results
 	uv run python -m deopt.amendment1
+	uv run python -m deopt.amendment2
 	uv run python -m deopt.figures
