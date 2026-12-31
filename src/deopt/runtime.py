@@ -83,6 +83,11 @@ def upper_bound(errors: int, trials: int, level: float = 0.05) -> float:
     return 1.0 if errors >= trials else float(beta.ppf(1 - level, errors + 1, trials - errors))
 
 
+def qualifies(errors: int, trials: int, attempt: int, limit: float) -> bool:
+    """The error level is halved at each new attempt, so retrying cannot buy a pass."""
+    return upper_bound(errors, trials, 0.05 / 2**attempt) <= limit
+
+
 def holdout_misses(frame: pd.DataFrame, decisions: np.ndarray, document: int) -> np.ndarray | None:
     """Learn on the first 60% of the traces, return where the rest disagrees, in time order."""
     cut = int(0.6 * len(frame))
@@ -154,7 +159,7 @@ def _amount_probability(euros: np.ndarray, past: np.ndarray, config: Config) -> 
     return np.minimum(raw(euros) * config.audit_rate / raw(past).mean(), 1.0)
 
 
-def _new_detector(policy: Policy, config: Config, program: Program, tolerance: float):
+def new_detector(policy: Policy, config: Config, program: Program, tolerance: float):
     if policy.detector in ("segments", "segments_averaged"):
         segments = program.known["category"]
         scale = len(segments) if policy.detector == "segments_averaged" else 1
@@ -184,7 +189,7 @@ def _compiled_phase(
         return start
     predicted = program.run(view)
     broken = program.guard(view) if policy.guards else np.zeros(len(view), dtype=bool)
-    detector = _new_detector(policy, config, program, tolerance) if policy.audit else None
+    detector = new_detector(policy, config, program, tolerance) if policy.audit else None
     hits: list[int] = []
     document = program.document
     probation_end = start
@@ -255,11 +260,8 @@ def _reference_phase(
         document = int(stream.document[stop - 1])
         attempt += 1
         misses = holdout_misses(view, labels, document)
-        # The error level is halved at each new attempt, so retrying cannot buy a pass.
-        level = 0.05 / 2**attempt
-        accepted = (
-            misses is not None
-            and upper_bound(misses.sum(), len(misses), level) <= config.qualify_limit
+        accepted = misses is not None and qualifies(
+            misses.sum(), len(misses), attempt, config.qualify_limit
         )
         if accepted and policy.fresh_test:
             # The bound assumes one rule throughout; a change during collection breaks it.

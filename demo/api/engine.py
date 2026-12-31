@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from deopt.program import Program
-from deopt.runtime import Config, Policy, _new_detector, _qualifies
+from deopt.runtime import Config, Policy, new_detector, qualifies
 
 Source = Literal["program", "audit", "reference"]
 State = Literal["fast", "fallback", "rebuilding"]
@@ -84,7 +84,9 @@ class Engine:
     def _install(self, program: Program) -> None:
         self._program: Program | None = program
         self._detector = (
-            _new_detector(self.policy, self.config, program) if self.policy.audit else None
+            new_detector(self.policy, self.config, program, self.config.tolerated_disagreement)
+            if self.policy.audit
+            else None
         )
         self._guard_hits: list[int] = []
         self._restart_collection()
@@ -142,7 +144,7 @@ class Engine:
         if len(np.unique(labels[:cut])) > 1:
             candidate = Program(frame.iloc[:cut], labels[:cut], document)
             errors = int((candidate.run(frame.iloc[cut:]) != labels[cut:]).sum())
-            if _qualifies(errors, len(labels) - cut, self._attempt, self.config.qualify_limit):
+            if qualifies(errors, len(labels) - cut, self._attempt, self.config.qualify_limit):
                 self._record("rebuilt")
                 self._install(Program(frame, labels, document))
                 return

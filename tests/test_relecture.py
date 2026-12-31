@@ -11,7 +11,7 @@ from scipy.stats import binom
 from deopt.experiment import one_seed, summarise
 from deopt.monitor import EDetector, SegmentedEDetector
 from deopt.program import Program
-from deopt.runtime import POLICIES, SEGMENTS, Config, _amount_probability, _qualifies, run
+from deopt.runtime import POLICIES, SEGMENTS, Config, _amount_probability, qualifies, run
 from deopt.world import make_stream, reference_decisions
 
 RESULTS = Path(__file__).parents[1] / "results"
@@ -83,7 +83,7 @@ def test_repeated_qualification_keeps_the_total_error_level():
     limit, total = Config().qualify_limit, 0.0
     for attempt in range(1, 20):
         trials = 160 + 80 * (attempt - 1)
-        accepted = [e for e in range(trials) if _qualifies(e, trials, attempt, limit)]
+        accepted = [e for e in range(trials) if qualifies(e, trials, attempt, limit)]
         assert accepted == list(range(len(accepted)))
         total += binom.cdf(len(accepted) - 1, trials, limit)
     assert total <= 0.05

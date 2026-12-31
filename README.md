@@ -46,11 +46,15 @@ hardest scenarios the invoices were due, but went out without the manager approv
   changes, but only **54%** when one supplier category changes. The target was 70% on both.
 - With settings chosen after seeing those results, on new streams: 94% and 85%. All these figures cover
   8,000 invoices after the change. Over 1,000 invoices, the same settings give 54% and 37%.
-- **What did not work:** auditing large invoices more often backfired when the change hit small ones. A
-  plain sliding window beat the e-detector with my first settings, and a well-tuned CUSUM still does.
+- At the same number of reference calls, audits beat rebuilding on a fixed schedule: 92% against 86% at best
+  on one scenario, 81% against 74% on the other.
+- **What did not work:** auditing large invoices more often backfired when the change hit small ones. The
+  statistics are not where the value is: *rebuild after five similar disagreements* does as well as the
+  e-detector. When the reference itself is wrong 5% of the time, every stable stream raises a false alarm
+  unless the settings are adapted.
 
-The study was then [reviewed against itself](docs/relecture-etude-1.md) (in French). The review found
-misleading wording and two unfair comparisons, which are being corrected.
+The study was [reviewed against itself](docs/relecture-etude-1.md), then
+[corrected and extended](docs/resultats-etude-1-suite.md) (both in French).
 
 Protocol, written before the results: [docs/protocole.md](docs/protocole.md) · Results:
 [docs/resultats-etude-1.md](docs/resultats-etude-1.md) · Related work:

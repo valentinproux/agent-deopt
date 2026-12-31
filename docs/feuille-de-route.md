@@ -2,9 +2,7 @@
 
 ## Étape 1 : la surveillance, en simulation
 - [x] État de l'art, protocole, étude 1, amendement 1
-- [ ] 1d : taux d'audit de 1 à 20 % et taux d'erreur de la référence de 0 à 5 %
-- [ ] 1e : après un changement de document, période de probation (audits renforcés) plutôt que reconstruction immédiate
-- [ ] 1f : changement progressif, et changements successifs
+- [x] Suite de l'étude 1 : taux d'audit, probation, changements progressifs, calendrier fixe ([résultats](resultats-etude-1-suite.md))
 
 ## Étape 2 : de vrais agents
 - [x] Environnement de factures avec outils, version 1
