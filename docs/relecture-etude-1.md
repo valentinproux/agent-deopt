@@ -188,39 +188,6 @@ fenêtre vient du démarrage à froid, et les segments ont été jugés avec un 
 
 Ces points sont verrouillés dans `tests/test_relecture.py` quand un test rapide le permet.
 
-## Dix questions d'entretien
-
-1. **Ces 7,9 M€, l'entreprise les a perdus ?**
-   Non. Ce sont des factures dues, payées sans la validation que la nouvelle règle demandait. C'est un défaut de
-   contrôle interne. La mesure devait s'appeler autrement.
-2. **Pourquoi un e-detector si une fenêtre fait aussi bien ?**
-   En détection, je n'ai pas montré d'avantage net à réglage égal. Son intérêt est un seuil donné par la théorie,
-   sans simulation. Si on peut calibrer, un CUSUM ou une fenêtre conviennent.
-3. **Que garantit exactement votre seuil ?**
-   Une durée moyenne d'au moins 1 000 audits avant fausse alarme, si le désaccord moyen reste sous la tolérance.
-   Ce n'est pas une probabilité par flux. J'ai mesuré 9 flux sur 200 avec une fausse alarme.
-4. **Comment choisir la tolérance ?**
-   Au-dessus du désaccord normal, ici 1,1 %, donc 2 %. Trop bas, le système reconstruit en boucle. Trop haut, il
-   rate les petits changements : un seuil passé de 10 000 à 9 000 € n'est réduit que de 21 %.
-5. **Et si le modèle de référence ne connaît pas la nouvelle règle ?**
-   L'audit ne sert alors à rien : zéro alarme sur 40 flux. Pour une consigne orale il faut une personne. Le système
-   réduit son travail à environ 8 % des factures, il ne la remplace pas.
-6. **Où est le LLM ?**
-   Nulle part dans l'étude 1. La référence est la règle exacte avec 1 % d'erreurs, le programme est un arbre de
-   décision. J'ai testé la surveillance d'abord ; de vrais agents viennent dans l'étude 2.
-7. **Votre simulateur n'avantage-t-il pas votre méthode ?**
-   Si : l'arbre reçoit les rapports qui définissent la règle, et les changements testés sont gros. Sans ces
-   rapports, le désaccord normal passe à 5,9 % et les tolérances choisies ne conviennent plus.
-8. **Avez-vous réglé les paramètres après avoir vu les résultats ?**
-   Oui, et c'est écrit dans l'amendement 1. Réglages d'avance : 85 et 54 %. Après réglage, sur de nouvelles
-   graines : 94 et 85 %. Le second couple est exploratoire.
-9. **Réutiliser les données entre deux requalifications, est-ce valide ?**
-   Oui : j'additionne les risques de chaque essai, divisés par deux à chaque fois, sans supposer l'indépendance. La
-   borne porte sur le programme testé, et suppose que la règle ne change pas pendant la collecte.
-10. **Qu'est-ce qui est nouveau ?**
-    Ni la compilation, ni les gardes, ni l'e-detector : tout est publié. Mon apport est l'assemblage et la mesure
-    par type de changement. Je n'ai pas trouvé de travail identique, ce qui ne prouve pas qu'il n'existe pas.
-
 ## Annexe : rejouer les chiffres
 
 À lancer depuis la racine, dans un fichier hors du dépôt : `uv run python relecture.py` (environ 7 minutes sur

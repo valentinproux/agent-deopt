@@ -8,7 +8,7 @@
 - **[N]** : non lu ; rien n'en est tiré.
 
 La lecture a été **outillée** : des questions précises posées page par page, pas une lecture mot à mot. Tout chiffre
-repris dans un document public ou en entretien est donc à recontrôler dans l'article. Presque tous ces textes sont des
+repris ailleurs est donc à recontrôler dans l'article. Presque tous ces textes sont des
 prépublications. Les plus proches de nous ont une [fiche](fiches/).
 
 ## 1. Transformer un agent en programme
