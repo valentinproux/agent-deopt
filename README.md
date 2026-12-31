@@ -9,9 +9,9 @@ confident, cheap, wrong answers.
 `agent-deopt` borrows an idea from JIT compilers, *deoptimization*: run the fast path while its
 assumptions hold, fall back to the slow path (a large model or a person) when they break, then rebuild.
 
-![Euros wrongly paid when a rule changes without leaving a trace](results/silent_change.png)
+![Money paid against the rule when it changes without leaving a trace](results/silent_change.png)
 
-*Simulation, mean of 40 streams. An approval threshold drops from €10,000 to €5,000 and no document or
+*Simulation, mean of 40 streams, settings chosen after study 1. An approval threshold drops from €10,000 to €5,000 and no document or
 system records it.*
 
 > **Status: early research prototype.** Study 1 is a simulation on synthetic invoices, with no language
@@ -37,13 +37,20 @@ that a given run has none.
 
 ## What study 1 shows
 
-- Free checks stop announced and visible changes almost entirely. They stop **0%** of the losses when a
-  rule changes without leaving a trace.
-- With 5% audits, 85% to 94% of those losses are avoided. About 8% of invoices reach the reference,
-  rebuild included.
-- **What did not work:** auditing large invoices more often backfired when the change hit small ones, and
-  one detector per supplier category barely helped. With my first settings a plain sliding window
-  beat the e-detector, and a well-tuned CUSUM still does.
+The measure is money **paid against the rule in force**. It is an exposure, not a loss: in the two
+hardest scenarios the invoices were due, but went out without the manager approval they needed.
+
+- Free checks stop announced and visible changes almost entirely. They stop **nothing** when a rule
+  changes without leaving a trace.
+- With 5% audits and the settings fixed in advance, exposure drops by **85%** when the approval threshold
+  changes, but only **54%** when one supplier category changes. The target was 70% on both.
+- With settings chosen after seeing those results, on new streams: 94% and 85%. All these figures cover
+  8,000 invoices after the change. Over 1,000 invoices, the same settings give 54% and 37%.
+- **What did not work:** auditing large invoices more often backfired when the change hit small ones. A
+  plain sliding window beat the e-detector with my first settings, and a well-tuned CUSUM still does.
+
+The study was then [reviewed against itself](docs/relecture-etude-1.md) (in French). The review found
+misleading wording and two unfair comparisons, which are being corrected.
 
 Protocol, written before the results: [docs/protocole.md](docs/protocole.md) · Results:
 [docs/resultats-etude-1.md](docs/resultats-etude-1.md) · Related work:

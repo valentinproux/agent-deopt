@@ -71,7 +71,7 @@ export function Chart({ snapshot }: { snapshot: Snapshot }) {
 
   return (
     <section className="chart" aria-labelledby="chart-title">
-      <h2 id="chart-title">Euros wrongly paid, running total</h2>
+      <h2 id="chart-title">Euros paid against the rule, running total</h2>
       <ul className="legend">
         {SIDES.map((name) => (
           <li key={name} className={`key-${name}`}>

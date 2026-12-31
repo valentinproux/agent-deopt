@@ -96,7 +96,7 @@ export function App() {
             <Lane name="unmonitored" side={snapshot.sides.unmonitored} />
             <Lane name="monitored" side={snapshot.sides.monitored} />
             <p className="truth">
-              <b>Only the simulator can count this loss.</b> It knows the rule in force. In a real
+              <b>Only the simulator can count this amount.</b> It knows the rule in force. In a real
               company nobody sees this number, which is why the program on the left stays silent. The
               reference is the slow, costly decider: a large model or a person who knows the rule. It
               is wrong 1% of the time.

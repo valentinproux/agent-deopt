@@ -16,7 +16,7 @@ export function Lane({ name, side }: { name: SideName; side: Side }) {
       <h2 id={`lane-${name}`}>{SIDE_NAMES[name]}</h2>
       <p className="loss">
         <strong>{euros(side.wrongly_paid)}</strong>
-        <span>wrongly paid</span>
+        <span>paid against the rule</span>
       </p>
       <dl>
         <div className={`state state-${side.state}`}>

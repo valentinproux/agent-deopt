@@ -22,7 +22,8 @@ consignes orales ; si c'est le cas, le produit doit prévoir une file de vérifi
 ## Étape A, porte d'entrée : la référence
 100 factures, tournures de test, règle d'origine. Modèles : un Ministral en local, puis Mistral Large 4.
 **Porte** : la borne basse à 95 % (Clopper-Pearson, unilatérale) de la justesse dépasse la meilleure méthode sans
-compréhension du texte. Avec un plancher de 85 %, il faut 92 bonnes décisions sur 100.
+compréhension du texte. Avec le plancher de 78 % mesuré sur la version 2
+de l'environnement, il faut au moins 86 bonnes décisions sur 100. Le plancher est remesuré sur ces mêmes factures.
 Aucune consigne n'est retouchée sur ces 100 factures : les réglages se font sur 30 autres.
 Si aucun modèle ne passe, l'étude s'arrête là et ce résultat est publié.
 
@@ -42,7 +43,7 @@ humain viennent de la vérité, celles de l'arbitre modèle sont demandées seul
 Politiques : sans contrôle, gardes et sonde, audit, et la meilleure alternative simple de l'étude 1
 (reconstruction périodique comprise). 10 graines pour l'arbitre humain, 2 pour l'arbitre modèle, faute de budget.
 
-- **C1** : avec l'arbitre humain, l'audit réduit les euros payés à tort d'au moins 60 % sur une consigne orale.
+- **C1** : avec l'arbitre humain, l'audit réduit les euros payés contre la règle d'au moins 60 % sur une consigne orale.
 - **C2** : avec l'arbitre modèle, la réduction sur une consigne orale est inférieure à 10 %.
 - **C3** : sur un document modifié, la sonde suffit et l'audit n'apporte pas plus de 5 points.
 

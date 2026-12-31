@@ -1,7 +1,7 @@
 # Démo d'une minute
 
 Deux copies du même programme compilé contrôlent les mêmes factures : à gauche sans surveillance, à droite avec
-agent-deopt. On change une règle en direct et on regarde les euros payés à tort.
+agent-deopt. On change une règle en direct et on regarde les euros payés contre la règle en vigueur.
 
 **C'est une simulation sur des factures synthétiques, sans modèle de langage.** L'interface le dit aussi.
 
