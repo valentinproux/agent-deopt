@@ -4,6 +4,7 @@ import { CHANGES, story } from "./copy";
 import { Lane } from "./Lane";
 import { Ledger } from "./Ledger";
 import { Log } from "./Log";
+import { Nav } from "./Nav";
 import { useSimulation } from "./useSimulation";
 
 const SPEEDS = [
@@ -26,7 +27,7 @@ export function App() {
   return (
     <main>
       <header>
-        <p className="name">agent-deopt</p>
+        <Nav current="" />
         <h1>Two copies of one program check the same invoices. Only the right one is watched.</h1>
         <p className="notice">Simulation on synthetic invoices, no language model involved</p>
       </header>

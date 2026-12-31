@@ -1,0 +1,368 @@
+/* The review page. Colours, type and buttons come from styles.css. */
+
+.review h3 {
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.review .soft {
+  color: var(--soft);
+}
+
+.review .hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.review .who {
+  margin: 0.4rem 0 1.1rem;
+}
+
+.review button {
+  padding: 0.4rem 0.8rem;
+  background: var(--paper);
+  border: 1px solid var(--soft);
+  border-radius: 3px;
+}
+
+.review button:hover:enabled {
+  background: var(--bar);
+}
+
+.review button.main {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.review button.main[aria-disabled="true"],
+.review button:disabled {
+  color: var(--soft);
+  background: var(--paper);
+  border-color: var(--rule);
+  cursor: default;
+}
+
+.review kbd {
+  margin-left: 0.35rem;
+  padding: 0 0.35rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  border: 1px solid currentcolor;
+  border-radius: 3px;
+}
+
+/* The invoice on the left, the person's desk on the right */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  border-block: 2px solid var(--ink);
+}
+
+.file {
+  padding: 0.9rem 2rem 1.2rem 0;
+}
+
+.file > p + button {
+  margin-top: 0.6rem;
+}
+
+.file h2 {
+  font-size: 1.375rem;
+  font-stretch: 88%;
+}
+
+.file h2:focus {
+  outline: none;
+}
+
+.file figure {
+  margin-top: 0.9rem;
+}
+
+.file figcaption {
+  font-size: 0.8125rem;
+  color: var(--soft);
+}
+
+.file blockquote {
+  min-height: 3em;
+  max-width: 44rem;
+  font-size: 1.125rem;
+}
+
+.review table {
+  font-size: 0.9375rem;
+}
+
+/* No spine here: the columns do not oppose two sides. */
+.review tr > :nth-child(n) {
+  border-inline: 0;
+}
+
+.review tbody tr {
+  border-bottom: 1px solid var(--rule);
+}
+
+.file td:nth-child(2) {
+  width: 60%;
+  white-space: normal;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: flex-end;
+  padding: 0.4rem 0.6rem;
+}
+
+.total span {
+  color: var(--soft);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2rem;
+}
+
+.file details {
+  margin-top: 1.25rem;
+}
+
+.file summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.file details p {
+  max-width: 44rem;
+  margin-top: 0.6rem;
+}
+
+.side {
+  border-left: 2px solid var(--ink);
+}
+
+.side > section {
+  padding: 0.9rem 0 1.1rem 2rem;
+}
+
+.side > section + section {
+  border-top: 1px solid var(--rule);
+}
+
+.side p {
+  margin: 0.35rem 0 0.6rem;
+}
+
+.answer {
+  min-height: 19rem;
+}
+
+.answer fieldset {
+  gap: 0.5rem;
+  margin: 0.6rem 0 0.9rem;
+}
+
+.answer fieldset label {
+  flex: 1;
+}
+
+.answer fieldset label span {
+  padding: 0.55rem 0.4rem;
+  text-align: center;
+  white-space: nowrap;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+}
+
+.answer fieldset input:checked + span {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.reason input {
+  display: block;
+  width: 100%;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--paper);
+  border: 1px solid var(--soft);
+  border-radius: 3px;
+}
+
+.suggestions,
+.submit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.review .suggestions {
+  margin: 0.5rem 0 0;
+}
+
+.submit {
+  margin-top: 0.8rem;
+}
+
+.review .suggestions button {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.8125rem;
+}
+
+.toggle {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  font-size: 0.8125rem;
+  color: var(--soft);
+}
+
+.verdicts {
+  grid-template-columns: 1fr 1fr;
+  margin: 0.6rem 0;
+}
+
+.verdicts dd {
+  font-size: 1.75rem;
+  font-stretch: 78%;
+  font-weight: 700;
+}
+
+.verdicts.differ div:last-child dd {
+  color: var(--loss);
+}
+
+/* State of the alarm */
+
+.monitor {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 1.5rem 3rem;
+  margin-top: 1.4rem;
+}
+
+.alarm {
+  font-size: 1.75rem;
+  font-stretch: 78%;
+  font-weight: 700;
+}
+
+.alarm.ringing {
+  color: var(--loss);
+}
+
+.evidence {
+  height: 0.6rem;
+  margin: 0.4rem 0;
+  background: var(--watch-wash);
+}
+
+.evidence span {
+  display: block;
+  height: 100%;
+  background: var(--watch);
+}
+
+.ringing + .evidence span {
+  background: var(--loss);
+}
+
+.monitor dl {
+  grid-template-columns: 1fr 1fr;
+}
+
+.monitor dd {
+  font-weight: 650;
+}
+
+.monitor dd small {
+  display: inline;
+  font-weight: 400;
+}
+
+.warning {
+  margin-top: 0.8rem;
+  padding: 0.5rem 0.8rem;
+  border-left: 4px solid var(--loss);
+  background: #fbecef;
+}
+
+.patterns {
+  margin-bottom: 1.4rem;
+}
+
+.patterns li {
+  margin: 0.5rem 0;
+}
+
+.patterns li b {
+  font-size: 1.0625rem;
+}
+
+.patterns li span {
+  display: block;
+}
+
+.differs td {
+  font-weight: 700;
+  color: var(--loss);
+}
+
+@media (max-width: 60rem) {
+  .desk,
+  .monitor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .file {
+    padding-right: 0;
+  }
+
+  .side {
+    border-top: 2px solid var(--ink);
+    border-left: 0;
+  }
+
+  .side > section {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .review table {
+    font-size: 0.8125rem;
+  }
+
+  .file th:first-child,
+  .file td:first-child {
+    display: none;
+  }
+
+  .file td:nth-child(2) {
+    width: auto;
+  }
+
+  .pair {
+    grid-template-columns: 1fr;
+  }
+
+  .answer {
+    min-height: 0;
+  }
+}
+
+@media (hover: none), (max-width: 40rem) {
+  .review kbd,
+  .toggle {
+    display: none;
+  }
+}
