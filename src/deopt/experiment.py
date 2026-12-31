@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
@@ -11,42 +12,58 @@ import numpy as np
 import pandas as pd
 
 from deopt.program import Program
-from deopt.runtime import POLICIES, Config, run
-from deopt.world import PAY, SCENARIOS, make_stream, reference_decisions
+from deopt.runtime import POLICIES, Config, Outcome, run
+from deopt.world import PAY, SCENARIOS, Stream, make_stream, reference_decisions
 
 CHANGE = 4_000
+
+
+@dataclass
+class Setup:
+    """Everything the policies of one seed share, so that they can be compared pairwise."""
+
+    stream: Stream
+    reference: np.ndarray
+    history: Stream
+    traces: np.ndarray
+    program: Program
+
+
+def prepare(scenario: str, seed: int, error: float = 0.01) -> Setup:
+    """`error` is the slip rate of the reference, in its past traces and on the stream."""
+    history = make_stream("stable", 100_000 + seed, n=2_000)
+    traces = reference_decisions(history.truth, 100_000 + seed, error)
+    stream = make_stream(scenario, seed, change=CHANGE)
+    reference = reference_decisions(stream.truth, seed, error)
+    return Setup(stream, reference, history, traces, Program(history.frame, traces, document=0))
+
+
+def measure(stream: Stream, outcome: Outcome) -> dict:
+    after = np.arange(len(stream.truth)) >= CHANGE
+    wrong_pay = (outcome.decisions == PAY) & (stream.truth != PAY)
+    alarms = [i for i, _ in outcome.alarms]
+    first = next((i for i in alarms if i >= CHANGE), None)
+    return {
+        "euros_wrongly_paid": stream.euros[after & wrong_pay].sum(),
+        "euros_total": stream.euros[after].sum(),
+        "error_rate": (outcome.decisions != stream.truth)[after].mean(),
+        "reference_share": outcome.reference_calls.mean(),
+        "early_alarm": any(i < CHANGE for i in alarms),
+        "alarm_after": first is not None,
+        "delay": np.nan if first is None else first - CHANGE,
+        "alarms": len(alarms),
+    }
 
 
 def one_seed(
     scenario: str, seed: int, policies=POLICIES, config: Config | None = None
 ) -> list[dict]:
-    history = make_stream("stable", 100_000 + seed, n=2_000)
-    traces = reference_decisions(history.truth, 100_000 + seed)
-    program = Program(history.frame, traces, document=0)
-    stream = make_stream(scenario, seed, change=CHANGE)
-    reference = reference_decisions(stream.truth, seed)
+    s = prepare(scenario, seed)
     rows = []
     for policy in policies:
-        outcome = run(stream, reference, program, policy, history.euros, seed, config)
-        after = np.arange(len(stream.truth)) >= CHANGE
-        wrong_pay = (outcome.decisions == PAY) & (stream.truth != PAY)
-        alarms = [i for i, _ in outcome.alarms]
-        first = next((i for i in alarms if i >= CHANGE), None)
-        rows.append(
-            {
-                "scenario": scenario,
-                "policy": policy.name,
-                "seed": seed,
-                "euros_wrongly_paid": stream.euros[after & wrong_pay].sum(),
-                "euros_total": stream.euros[after].sum(),
-                "error_rate": (outcome.decisions != stream.truth)[after].mean(),
-                "reference_share": outcome.reference_calls.mean(),
-                "early_alarm": any(i < CHANGE for i in alarms),
-                "alarm_after": first is not None,
-                "delay": np.nan if first is None else first - CHANGE,
-                "alarms": len(alarms),
-            }
-        )
+        outcome = run(s.stream, s.reference, s.program, policy, s.history.euros, seed, config)
+        row = {"scenario": scenario, "policy": policy.name, "seed": seed}
+        rows.append(row | measure(s.stream, outcome))
     return rows
 
 

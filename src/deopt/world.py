@@ -25,6 +25,11 @@ SCENARIOS = (
     "exemption",
     "cents",
 )
+# Amendment 2. Kept apart so that study 1 still runs exactly its own nine scenarios.
+LATE_BY = 500
+RAMP = 4_000
+SECOND_CHANGE = {"double": 4_000, "double_close": 800}  # invoices after the first change
+LATER_SCENARIOS = ("announced_late", "gradual", *SECOND_CHANGE)
 BENIGN = ("stable", "reworded", "inflation")
 
 
@@ -73,13 +78,14 @@ def _invoices(rng: np.random.Generator, n: int) -> pd.DataFrame:
 
 
 def make_stream(scenario: str, seed: int, n: int = 12_000, change: int = 4_000) -> Stream:
-    if scenario not in SCENARIOS:
+    if scenario not in SCENARIOS + LATER_SCENARIOS:
         raise ValueError(f"unknown scenario: {scenario}")
     rng = np.random.default_rng([seed, 1])
     frame = _invoices(rng, n)
     after = np.arange(n) >= change
     before_rule = Rule()
     after_rule = before_rule
+    applies = after
     document = np.zeros(n, dtype=int)
     renamed_from = None
 
@@ -89,23 +95,31 @@ def make_stream(scenario: str, seed: int, n: int = 12_000, change: int = 4_000) 
         moved = after & (rng.random(n) < 0.08)
         frame.loc[moved, "category"] = "marketplace"
         after_rule = replace(before_rule, blocked=("marketplace",))
-    elif scenario in ("announced", "oral"):
+    elif scenario in ("announced", "oral", *LATER_SCENARIOS):
         after_rule = replace(before_rule, manager_above=5_000.0)
     elif scenario == "exemption":
         after_rule = replace(before_rule, always_manager=("transport",))
     elif scenario == "renamed":
         renamed_from = change
-    if scenario in ("announced", "reworded"):
+    if scenario == "announced_late":
+        applies = np.arange(n) >= change + LATE_BY
+    elif scenario == "gradual":
+        applies = rng.random(n) < (np.arange(n) - change) / RAMP
+    if scenario in ("announced", "announced_late", "reworded"):
         document[after] = 1
 
     euros = frame["amount"].to_numpy().copy()
     received = frame["received_value"].to_numpy().copy()
     category = frame["category"].to_numpy()
     truth = np.where(
-        after,
+        applies,
         after_rule.decide(euros, received, category),
         before_rule.decide(euros, received, category),
     )
+    if scenario in SECOND_CHANGE:
+        last_rule = replace(after_rule, always_manager=("transport",))
+        last = np.arange(n) >= change + SECOND_CHANGE[scenario]
+        truth = np.where(last, last_rule.decide(euros, received, category), truth)
     if scenario == "cents":
         frame.loc[after, ["amount", "received_value"]] *= 100
     return Stream(frame, document, renamed_from, euros, truth)

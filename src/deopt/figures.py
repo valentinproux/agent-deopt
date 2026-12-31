@@ -10,11 +10,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from deopt.program import Program
+from deopt.experiment import CHANGE, prepare
 from deopt.runtime import POLICIES, Config, run
-from deopt.world import PAY, make_stream, reference_decisions
+from deopt.world import PAY
 
-CHANGE = 4_000
 CONFIG = Config(tolerated_disagreement=0.02, run_length=1_000)
 STYLE = {"probes": ("#B4532A", "Guards and probes only"), "audit": ("#1F5FA8", "With 5% audits")}
 
@@ -22,16 +21,12 @@ STYLE = {"probes": ("#B4532A", "Guards and probes only"), "audit": ("#1F5FA8", "
 def cumulative_losses(scenario: str, seeds: range) -> dict[str, np.ndarray]:
     losses: dict[str, list[np.ndarray]] = {name: [] for name in STYLE}
     for seed in seeds:
-        history = make_stream("stable", 100_000 + seed, n=2_000)
-        traces = reference_decisions(history.truth, 100_000 + seed)
-        program = Program(history.frame, traces, document=0)
-        stream = make_stream(scenario, seed, change=CHANGE)
-        reference = reference_decisions(stream.truth, seed)
+        s = prepare(scenario, seed)
         for policy in POLICIES:
             if policy.name in STYLE:
-                out = run(stream, reference, program, policy, history.euros, seed, CONFIG)
-                wrong = (out.decisions == PAY) & (stream.truth != PAY)
-                losses[policy.name].append(np.cumsum(stream.euros * wrong))
+                out = run(s.stream, s.reference, s.program, policy, s.history.euros, seed, CONFIG)
+                wrong = (out.decisions == PAY) & (s.stream.truth != PAY)
+                losses[policy.name].append(np.cumsum(s.stream.euros * wrong))
     return {name: np.mean(runs, axis=0) for name, runs in losses.items()}
 
 
