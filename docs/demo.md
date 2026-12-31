@@ -61,3 +61,9 @@ changement en direct donne exactement le flux de l'étude.
 La page fait avancer le temps : elle demande quelques factures toutes les 250 ms et reçoit l'état complet. Rien ne
 tourne sur le serveur entre deux requêtes, et la pause consiste à ne plus demander. Les simulations vivent dans un
 seul processus : il faut donc un seul worker uvicorn.
+
+## La page Review
+
+L'onglet *Review* (`#review`) montre la file de vérification humaine sur des factures plus riches, avec un programme
+simulé. Donner la consigne orale tôt : après une centaine de revues normales, l'alarme peut ne jamais sonner sur ce
+flux. Détails : [`revue-humaine.md`](revue-humaine.md).
