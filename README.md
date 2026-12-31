@@ -1,1 +1,68 @@
 # agent-deopt
+
+**Know when a compiled agent has gone stale.**
+
+An agent that repeats the same job can be compiled into a small program: far cheaper, far faster.
+But the business keeps moving. When a rule changes, a stale program does not crash. It keeps giving
+confident, cheap, wrong answers.
+
+`agent-deopt` borrows an idea from JIT compilers, *deoptimization*: run the fast path while its
+assumptions hold, fall back to the slow path (a large model or a person) when they break, then rebuild.
+
+![Euros wrongly paid when a rule changes without notice](results/silent_change.png)
+
+*Simulation, mean of 40 streams. An approval threshold drops from €10,000 to €5,000 and no document or
+system records it.*
+
+> **Status: early research prototype.** Study 1 is a simulation on synthetic invoices, with no language
+> model in the loop. It tests the monitoring, not a model. Study 2 will use real agents.
+
+## Three layers of defence
+
+| Layer | Sees | Cost |
+|---|---|---|
+| **Guards** | new category, out-of-range number, missing field | free |
+| **Probe** | the written rule has changed | free |
+| **Audits** | the decision is no longer right, even if nothing visible moved | 5% of decisions re-checked |
+
+Audits feed an [e-detector](https://arxiv.org/abs/2203.03532): the alarm threshold comes with a bound on
+false alarms, without assuming how disagreements are distributed.
+
+## What study 1 shows
+
+- Free checks stop announced and visible changes almost entirely. They stop **0%** of the losses when a
+  rule changes without leaving a trace.
+- With 5% audits, 85% to 94% of those losses are avoided. About 8% of invoices reach the reference,
+  rebuild included.
+- **What did not work:** auditing large invoices more often backfired when the change hit small ones, and
+  one detector per supplier category barely helped. With my first settings a plain sliding window
+  beat the e-detector, and a well-tuned CUSUM still does.
+
+Protocol, written before the results: [docs/protocole.md](docs/protocole.md) · Results:
+[docs/resultats-etude-1.md](docs/resultats-etude-1.md) · Related work:
+[docs/etat-de-lart.md](docs/etat-de-lart.md) (in French)
+
+## Run it
+
+```bash
+make install
+make test
+make results   # about two minutes on a laptop, regenerates every number and the figure
+```
+
+## Layout
+
+```
+src/deopt/world.py        invoice stream, business rule, nine kinds of change
+src/deopt/program.py      the compiled program and its guards
+src/deopt/monitor.py      e-detector, segmented e-detector, CUSUM, sliding window
+src/deopt/runtime.py      fallback, rebuild, requalification
+src/deopt/experiment.py   study 1
+src/deopt/amendment1.py   detectors at equal false-alarm budget
+```
+
+## Limits
+
+The invoices and the changes are synthetic, so the share of invisible changes in a real company is unknown:
+results are given per scenario, never as one global figure. The audit assumes the reference knows the new
+rule. For a rule given orally, that means a person, not a model.

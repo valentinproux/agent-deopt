@@ -11,21 +11,23 @@ import numpy as np
 import pandas as pd
 
 from deopt.program import Program
-from deopt.runtime import POLICIES, run
+from deopt.runtime import POLICIES, Config, run
 from deopt.world import PAY, SCENARIOS, make_stream, reference_decisions
 
 CHANGE = 4_000
 
 
-def one_seed(scenario: str, seed: int) -> list[dict]:
+def one_seed(
+    scenario: str, seed: int, policies=POLICIES, config: Config | None = None
+) -> list[dict]:
     history = make_stream("stable", 100_000 + seed, n=2_000)
     traces = reference_decisions(history.truth, 100_000 + seed)
     program = Program(history.frame, traces, document=0)
     stream = make_stream(scenario, seed, change=CHANGE)
     reference = reference_decisions(stream.truth, seed)
     rows = []
-    for policy in POLICIES:
-        outcome = run(stream, reference, program, policy, history.euros, seed)
+    for policy in policies:
+        outcome = run(stream, reference, program, policy, history.euros, seed, config)
         after = np.arange(len(stream.truth)) >= CHANGE
         wrong_pay = (outcome.decisions == PAY) & (stream.truth != PAY)
         alarms = [i for i, _ in outcome.alarms]

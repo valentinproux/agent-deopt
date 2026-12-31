@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import beta
 
-from deopt.monitor import EDetector, WindowDetector
+from deopt.monitor import EDetector, SegmentedEDetector, WindowDetector
 from deopt.program import Program
 from deopt.world import Stream
 
@@ -20,7 +20,7 @@ class Policy:
     guards: bool = True
     probe: bool = True
     audit: str | None = None  # None, "uniform" or "amount"
-    detector: str = "e"  # "e" or "window"
+    detector: str = "e"  # "e", "window" or "segments"
 
 
 POLICIES = (
@@ -32,6 +32,9 @@ POLICIES = (
     Policy("audit", audit="uniform"),
     Policy("audit_eur", audit="amount"),
 )
+
+
+SEGMENTS = Policy("segments", audit="uniform", detector="segments")
 
 
 @dataclass(frozen=True)
@@ -109,7 +112,11 @@ def _amount_probability(euros: np.ndarray, past: np.ndarray, config: Config) -> 
     return np.minimum(raw(euros) * config.audit_rate / raw(past).mean(), 1.0)
 
 
-def _new_detector(policy: Policy, config: Config):
+def _new_detector(policy: Policy, config: Config, program: Program):
+    if policy.detector == "segments":
+        return SegmentedEDetector(
+            program.known["category"], config.tolerated_disagreement, config.run_length
+        )
     if policy.detector == "window":
         return WindowDetector()
     if policy.audit == "amount":
@@ -132,7 +139,7 @@ def _compiled_phase(
         return start
     predicted = program.run(view)
     broken = program.guard(view) if policy.guards else np.zeros(len(view), dtype=bool)
-    detector = _new_detector(policy, config) if policy.audit else None
+    detector = _new_detector(policy, config, program) if policy.audit else None
     hits: list[int] = []
 
     for i in range(start, stop):
@@ -159,6 +166,8 @@ def _compiled_phase(
         disagree = float(audited and predicted[k] != reference[i])
         if policy.audit == "amount":
             alarm = detector.update(config.audit_rate * weight[i] / probability[i] * disagree)
+        elif policy.detector == "segments":
+            alarm = audited and detector.update(view["category"].iat[k], disagree)
         else:
             alarm = audited and detector.update(disagree)
         if alarm:

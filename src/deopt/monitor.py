@@ -56,3 +56,43 @@ class WindowDetector:
         self._last.append(observation)
         full = len(self._last) == self._last.maxlen
         return full and sum(self._last) / len(self._last) > self.limit
+
+
+class SegmentedEDetector:
+    """Average of one e-detector per segment, which is itself an e-detector.
+
+    Every segment is counted from the start, so segments must be declared up front. `worst`
+    names the segment that carries most of the evidence.
+    """
+
+    def __init__(self, segments: tuple[str, ...], bound: float, run_length: float):
+        if not segments:
+            raise ValueError("at least one segment is needed")
+        self.run_length = run_length
+        self._detectors = {s: EDetector(bound, run_length) for s in segments}
+
+    @property
+    def value(self) -> float:
+        return sum(d.value for d in self._detectors.values()) / len(self._detectors)
+
+    @property
+    def worst(self) -> str:
+        return max(self._detectors, key=lambda s: self._detectors[s].value)
+
+    def update(self, segment: str, observation: float) -> bool:
+        self._detectors[segment].update(observation)
+        return self.value >= self.run_length
+
+
+class BernoulliCusum:
+    """Page's CUSUM for a rise from `before` to `after`."""
+
+    def __init__(self, before: float, after: float, threshold: float):
+        self.threshold = threshold
+        self._hit = float(np.log(after / before))
+        self._miss = float(np.log((1 - after) / (1 - before)))
+        self._state = 0.0
+
+    def update(self, observation: float) -> bool:
+        self._state = max(0.0, self._state + (self._hit if observation else self._miss))
+        return self._state >= self.threshold

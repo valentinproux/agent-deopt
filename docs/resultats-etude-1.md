@@ -38,3 +38,41 @@ que 600 environ. L'amendement 1 les sépare, sur de nouvelles graines.
 - Sur un flux stable, la référence paie plus à tort que le programme (86 k€ contre 16 k€) : le programme
   lisse les erreurs aléatoires de la référence. Auditer n'est donc pas gratuit pour la qualité.
 - Une simple reformulation du document déclenche une reconstruction inutile à chaque fois.
+
+---
+
+# Amendement 1 : résultats (exploratoires)
+
+## 1b, à fausses alarmes égales (environ 1 000 audits à 2 % de désaccords)
+
+Nombre moyen d'audits avant l'alarme, 1 000 répétitions.
+
+| Détecteur | Désaccords à 5 % | 8 % | 15 % | 30 % |
+|---|---|---|---|---|
+| Fenêtre de 50 | 130 | 66 | 51 | 50 |
+| CUSUM, réglé pour 10 % | **127** | **54** | **22** | **10** |
+| E-detector calibré | 155 | 74 | 31 | 14 |
+| E-detector, seuil théorique | 165 | 77 | 32 | 14 |
+
+La prédiction n'est vraie qu'à moitié. L'e-detector bat la fenêtre sur les changements francs, mais il reste
+derrière elle sur les changements faibles, et le CUSUM est meilleur partout. L'intérêt de l'e-detector est
+ailleurs : son seuil vient de la théorie, sans simulation ni connaissance de la loi des désaccords.
+
+## 1c, un détecteur par catégorie (graines nouvelles)
+
+Réduction des euros payés à tort par rapport au programme sans contrôle.
+
+| Scénario | Fenêtre | E-detector | E-detector par segment |
+|---|---|---|---|
+| `oral` | 90,4 % | **93,5 %** | 86,0 % |
+| `exemption` | 79,6 % | 85,3 % | **86,4 %** |
+
+La prédiction échoue sur `oral` : les segments y perdent 7,5 points, au lieu de 5 au plus. Le gain sur
+`exemption` est faible. Le réglage (2 %, 1 000 audits) explique donc l'essentiel du progrès depuis l'étude 1,
+pas les segments. Fausses alarmes sur `stable` et `inflation` : 0 sur 40 pour chaque politique.
+
+**Attention** : fenêtre et e-detector ne sont pas calibrés à égalité dans 1c. Seule 1b compare les statistiques.
+
+## Décision
+On garde l'e-detector global comme choix par défaut, le CUSUM comme alternative quand on peut le calibrer, et
+les segments pour **localiser** un changement plutôt que pour le détecter plus vite.

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from deopt.monitor import EDetector
+from deopt.monitor import BernoulliCusum, EDetector, SegmentedEDetector
 
 
 def first_alarm(detector, observations):
@@ -46,3 +46,27 @@ def test_rejects_bad_parameters(bound, run_length):
 def test_rejects_negative_observations():
     with pytest.raises(ValueError):
         EDetector(0.1, 100).update(-1)
+
+
+def test_one_segment_is_the_plain_detector():
+    rng = np.random.default_rng(3)
+    plain, segmented = EDetector(0.05, 1e9), SegmentedEDetector(("a",), 0.05, 1e9)
+    for z in rng.random(200) < 0.1:
+        plain.update(z)
+        segmented.update("a", z)
+    assert segmented.value == pytest.approx(plain.value)
+
+
+def test_segments_name_the_culprit():
+    rng = np.random.default_rng(4)
+    detector = SegmentedEDetector(("a", "b"), 0.05, 1e9)
+    for a, b in zip(rng.random(60) < 0.03, rng.random(60) < 0.5, strict=True):
+        detector.update("a", a)
+        detector.update("b", b)
+    assert detector.worst == "b"
+
+
+def test_cusum_ignores_clean_audits():
+    cusum = BernoulliCusum(0.02, 0.1, 3)
+    assert not any(cusum.update(0) for _ in range(1_000))
+    assert any(cusum.update(1) for _ in range(3))
