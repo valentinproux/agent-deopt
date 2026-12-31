@@ -7,17 +7,18 @@
 - [ ] 1f : changement progressif, et changements successifs
 
 ## Étape 2 : de vrais agents
-- [ ] Environnement de factures avec outils (commandes, réceptions, fournisseurs, document de règles)
-- [ ] Agent de référence sur un modèle Mistral, derrière une interface unique, testable sans clé
+- [x] Environnement de factures avec outils, version 1
+- [ ] Version 2 : textes plus variés, tournures réservées au test, cas au ras des seuils
+- [x] Agent de référence, modèle local ou API, avec plafond de dépense
 - [ ] Compilation des traces en programme : code d'abord, petit modèle pour les étapes sémantiques
-- [ ] Protocole de l'étude 2, écrit avant les mesures
+- [ ] Protocole de l'étude 2 : [brouillon](protocole-etude-2.md), à figer avant les mesures
 - [ ] Comparaison avec un compilateur publié sur AppWorld
 
 **Porte** : la référence doit être assez fiable pour arbitrer. Sinon l'audit devient humain et le produit change.
 
 ## Étape 3 : le produit
-- [ ] API FastAPI et interface React : flux, étape la moins chère pour chaque décision, compteur d'euros
-- [ ] Démo d'une minute : on change une règle en direct
+- [x] Démo d'une minute sur la simulation : on change une règle en direct
+- [ ] Démo branchée sur le vrai programme compilé et son agent
 - [ ] Mise en ligne
 
 ## Étape 4 : l'usage
