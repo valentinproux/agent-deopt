@@ -194,3 +194,52 @@ Critère : réduction dans le pire des deux scénarios, `oral` ou `exemption`.
 
 **Lecture.** Si un calendrier fait aussi bien que `audit` dans le pire scénario, l'audit ne se justifie que par
 l'alarme et la trace qu'il laisse, et le document de résultats le dira.
+
+---
+
+## Amendement 4 (31 décembre 2026, après relecture, avant toute mesure de cet amendement)
+
+**Motif.** Une relecture critique a refait les calculs et trouvé trois défauts : les segments étaient jugés avec un
+seuil trop strict, la fenêtre de 1b partait vide, et la mesure en euros portait un mauvais nom. Les ordres de
+grandeur de la relecture étaient connus au moment d'écrire ces prédictions : a à c sont donc des **réplications**
+sur des graines nouvelles (4000 à 4039), pas des découvertes. Seul le point d est nouveau. Mêmes règles de
+verdict que l'amendement 2.
+
+**Vocabulaire.** Sur `oral` et `exemption`, les factures en cause étaient dues : elles ont été payées sans la
+validation exigée. On écrit donc « payé contre la règle ». C'est une **exposition**, pas une perte. Les colonnes
+`euros_wrongly_paid` des CSV gardent leur nom.
+
+**Correction de l'amendement 1.** « Un e-detector par catégorie, dont on prend la moyenne, garde la même
+garantie » était vrai mais trop prudent. Le détecteur d'un segment n'avance que sur ses propres audits :
+E[M_s] ≤ N_s, et les N_s s'additionnent à t. La **somme** vérifie donc déjà E[M] ≤ t. Avec quatre segments, la
+moyenne exigeait en fait 4 000 audits, contre 1 000 pour `audit`.
+
+**a. Segments, somme.** Refaire 1c (`audit`, `segments`), mêmes réglages.
+- **S1** : `segments` cède moins de 5 points de réduction à `audit` sur `oral`, et en gagne sur `exemption`.
+
+**b. Détecteurs, à froid et en régime.** Seuils du CUSUM et de l'e-detector recalibrés finement (1 000 audits à
+2 %), délais mesurés à froid et après 200 audits normaux, sur les mêmes suites pour les trois. Les suites où l'un des
+trois sonne pendant ces 200 audits sont écartées.
+- **W1** : en régime, à 15 et 30 % de désaccords, le délai de la fenêtre reste à moins de 15 % de celui de
+  l'e-detector calibré.
+
+**c. Horizon et petits changements.** Scénario `oral`, nouveau seuil à 9 000, 8 000, 7 000 ou 5 000 € ; horizons de
+1 000 à 8 000 factures après le changement. Deux réglages : celui fixé avant l'étude 1 (4 %, 5 000 audits) et celui
+choisi après coup (2 %, 1 000).
+- **T1** : à 9 000 €, la réduction est inférieure à 40 % avec le réglage choisi après coup, à 10 % avec l'autre.
+- **T2** : à 5 000 €, avec le réglage choisi après coup, elle est inférieure à 70 % à l'horizon 1 000 et d'au
+  moins 85 % à l'horizon 8 000.
+
+**d. Changement pendant la reconstruction.** Le document est reformulé à la 4 000e facture, ce qui lance une
+reconstruction sur 400 traces ; la règle change en silence à la 360e ou à la 390e trace. Le programme déployé a donc
+surtout appris l'ancienne règle. Deux parades :
+- `fresh_test` : en plus de la qualification, au plus 2 désaccords sur les 40 traces les plus récentes ; sinon on
+  continue à collecter. Ne coûte rien si tout va bien.
+- `resume_audit` : tout est audité pendant les 200 factures qui suivent chaque reprise, et le même e-detector décide.
+
+Prédictions, par rapport à `audit` sans parade :
+- **R1** : à la 360e, le premier programme déployé se trompe sur au moins 5 % des factures suivantes.
+- **R2** : `fresh_test` réduit l'exposition d'au moins 50 % à la 360e, mais de moins de 25 % à la 390e.
+- **R3** : `resume_audit` la réduit d'au moins 70 % dans les deux cas.
+- **R4** : quand la règle ne change pas (`reworded`), `fresh_test` coûte moins de 50 appels de plus par flux,
+  `resume_audit` au plus 250.
