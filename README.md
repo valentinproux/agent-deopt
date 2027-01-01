@@ -71,7 +71,7 @@ measures, in euros, where the combination helps and where it fails.
 ```bash
 make install
 make test
-make results   # about two minutes on a laptop, regenerates every number and the figure
+make results   # about 15 minutes on two cores, regenerates every number and figure of study 1
 ```
 
 ## Layout
@@ -82,7 +82,7 @@ src/deopt/program.py      the compiled program and its guards
 src/deopt/monitor.py      e-detector, segmented e-detector, CUSUM, sliding window
 src/deopt/runtime.py      fallback, rebuild, requalification
 src/deopt/experiment.py   study 1
-src/deopt/amendment1.py   detectors at equal false-alarm budget
+src/deopt/amendment*.py   follow-up studies, each with predictions written first
 src/deopt/erp/            synthetic company: tools, written policy, changes, ground truth
 src/deopt/llm/            model access: local or API, cache, spending cap
 src/deopt/agent/          tool-calling reference agent and its traces
